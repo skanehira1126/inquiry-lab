@@ -2,7 +2,7 @@
 
 分析の進行を支援するCodexプラグインと、分析ワークスペースを作るPython CLIです。
 プラグインには、目的と判断基準を整理し、試行結果に応じて次の作業を選ぶ
-`analyze`、モデルの構築・改善を進める `modeling`、性格を把握する `models-understanding`、一括で観察する `eda`、探索を繰り返す `eda-loop`、`parameter-tuning`、`feature-design`、`error-analysis`、分析処理をテストする `analysis-testing` を同梱しています。
+`analyze`、分析の目的を利用者と合意する `clarify`、モデルの構築・改善を進める `modeling`、性格を把握する `models-understanding`、一括で観察する `eda`、探索を繰り返す `eda-loop`、`parameter-tuning`、`feature-design`、`error-analysis`、分析処理をテストする `analysis-testing` を同梱しています。
 コードの実装には `inquiry-lab-api` が公開関数の選択・入力条件・呼び出し方を案内します。
 EDAは表形式・イベントと反復観測・予測準備の参照を組み合わせて使います。
 テンプレート集はモデルのパラメータチューニング、特徴量選択・エンジニアリング、誤差分析を提供しています。
@@ -51,6 +51,9 @@ inquiry-lab/
 │   └── skills/
 │       ├── analyze/
 │       │   ├── SKILL.md
+│       │   └── agents/openai.yaml
+│       ├── clarify/
+│       │   ├── SKILL.md                # 分析で答える問いを利用者と合意する
 │       │   └── agents/openai.yaml
 │       ├── modeling/
 │       │   ├── SKILL.md                # 学習・評価、広い仮説探索と深掘りによる改善
@@ -127,6 +130,9 @@ importance・係数・SHAP・permutation importanceを必要に応じて選び�
 `models-understanding`、`error-analysis` から目的と入力に合うSkillを選びます。
 モデルを変更して比較・改善する依頼はmodelingへ渡します。該当するものがなければ最初の試行に必要な情報から整理します。
 
+依頼の読み方によって必要な証拠が変わるとき、`analyze` は [clarify](plugins/inquiry-lab/skills/clarify/SKILL.md) で目的を確かめます。
+問いだけを整理したいときは「`$inquiry-lab:clarify` で、配送の遅れについて何を明らかにしたいか一緒に整理して」と直接依頼できます。合意した問いと、どこまで分かれば役立つかを短く返します。
+
 プラグイン導入後は、たとえば「`$inquiry-lab:analyze` を使って、
 分析の目的と判断基準を整理し、必要な試行を進めて」と依頼します。
 計画だけの依頼にも対応します。導入前に試す場合は、このリポジトリの
@@ -196,7 +202,7 @@ testは最終ホールドアウトで、必要な場合に開発開始前に確�
 CLIの `init` と `run new` に `--template eda` を付けると、このEDA用run雛形を展開します。
 汎用雛形で作成済みのrunは、記録を保ってこの構成へ整えます。
 
-反復したい場合は「`$inquiry-lab:analyze` を使って、観測を受けて見方を変えながらEDAを繰り返して」と依頼します。
+次に何を調べるかが観測結果で変わるとき、`analyze` は反復探索を選びます。「`$inquiry-lab:analyze` を使って、観測を受けて見方を変えながらEDAを繰り返して」と明示することもできます。
 [eda-loop](plugins/inquiry-lab/skills/eda-loop/SKILL.md) が、1shotの結果を読み、次の依頼・方向転換・停止を判断します。
 各回を新しいサブエージェントへ委任し、親は調査済み範囲と根拠から必要な情報を選んで渡します。
 子は親の会話履歴を自動継承せず、指定runの結果と成果物を返します。親が知見の統合と次の探索を担当します。
@@ -301,6 +307,8 @@ inquiry-lab init analyses/sales-eda --title "売上データの探索" --templat
 依頼文書と `output.md` は共通の雛形です。EDAはrun結果を仕上げ、`output.md` の執筆・更新は呼出元が担当します。
 
 ## 分析の進め方
+
+目的を合意したら、得られた結果から対象について何が言えるかを考えます。同じ結果を説明できる別の見方があり、それによって答えが変わるときは、両者を見分けられる比較や事例を選びます。[客単価の変化を読み解く例](plugins/inquiry-lab/skills/analyze/SKILL.md#3-分析ループを進める)
 
 1. `requests/001-initial.md` に問い、対象範囲、利用可能な入力、制約、受入基準を記入します。
 2. 必要な方法で分析し、`runs/001/result.md` に手法、結果、データ品質の確認、限界を記録します。
@@ -542,7 +550,4 @@ EDA用run雛形の正本は `plugins/inquiry-lab/skills/eda/assets/result.md` �
 Notebook固有の実行・状態管理を切り離し、問いの整理、判断基準、結果に応じた進行を扱う形へ
 変更しています。具体的な保存形式や記録の操作手順は含めていません。
 
-対話の進め方は、Matt Pocockの
-[grilling](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md)
-の意思決定の依存関係、推奨案を伴う質問、調査可能な事実と利用者の判断の分離を参考にしています。
-全分岐の解決を開始条件にせず、分析を始めるために必要な合意を作り、結果に応じて問い直します。
+`clarify` は、先の答えを受けて次の問いを選ぶこと、理由を添えて解釈を提案すること、資料から分かる事実を分析側で確かめることを、Matt Pocock の [grilling](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md) から取り入れています。

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Clarify Analysis Goals"
+  short_description: "何を知りたいか、どこまで分かれば役立つかを分析の前に利用者とすり合わせる"
+policy:
+  allow_implicit_invocation: false
