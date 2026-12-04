@@ -28,7 +28,7 @@ Notebook Workbenchにも同等CLIを残せるが、inquiry-labは実行時に依
 `plugins/inquiry-lab/skills/models-understanding/` は構成・性能・入力依存と過去の変更への反応から性格を帰納的に把握し、runで返す。
 必要な範囲の誤差分析を使い、次の行動の決定は呼出元が担当する。
 `plugins/inquiry-lab/skills/eda/` は1shotの探索を担い、表形式・イベントと反復観測・予測準備の参照を組み合わせ、一括で観察・報告する。
-`plugins/inquiry-lab/skills/eda-loop/` は各回のEDAを独立したサブエージェントへ委任し、親が次の依頼・方向転換・停止を判断する。
+`plugins/inquiry-lab/skills/eda-loop/` は各回のEDAを独立したサブエージェントへ委任し、ループ担当が次の依頼・方向転換・停止を判断する。
 新しい子コンテキストを作れる環境を前提とし、同一エージェントでの反復へは切り替えない。`eda` 単独の1shot利用は可能。
 `plugins/inquiry-lab/skills/parameter-tuning/`、`plugins/inquiry-lab/skills/feature-design/`、`plugins/inquiry-lab/skills/error-analysis/` は、
 設定の比較・選定、特徴量の選択・設計、モデルの誤差診断をそれぞれ扱う。
@@ -106,12 +106,12 @@ CLIによる学習・探索の自動実行は未実装。
   `references/request.md` が呼出元との依頼・返却の共通契約。直接実行でも出力はrunで、`output.md` の執筆・更新はしない。
   `assets/result.md` で観察の位置づけ・対象と方法・結果と読み取り・言えることと限界・再現情報の本文5章を作る。質問別の回答・次の候補は付録に残す。
 - `plugins/inquiry-lab/skills/eda-loop/SKILL.md`：1shotのEDAを毎回新しい子へ委任する外側の探索ループ。必要な調査済み範囲と根拠を渡し、
-  質問の見直し、次の依頼・継続・停止と知見の統合を担当する。観察手法と依頼契約は `eda` を使い、`assets/report.md` で `output.md` を作る。
+  質問の見直し、次の依頼・継続・停止と知見の統合を担当する。観察手法と依頼契約は `eda` を使う。ループ全体の委任時は知見を割当runにまとめて返し、全体進行担当が共有履歴・Core・`output.md` に反映する。単独実行の統合先は `output.md`。
   想定質問と回答はrunに残す。統合レポートは全体の総括と、各観点の知見・探索経緯・未確認の範囲を示し、詳細を各runへつなぐ。
 - `plugins/inquiry-lab/skills/parameter-tuning/SKILL.md`：設定の探索・比較と、依頼された評価の完了条件。
 - `plugins/inquiry-lab/skills/feature-design/SKILL.md`：経験的な仮説や診断から特徴量の削減・追加・変換を考え、再学習で比較する手順と終了条件。
   仮説を特徴量へ具体化する方法、候補集合の共同評価と表現の採用基準の正本。
-- `plugins/inquiry-lab/skills/analysis-testing/SKILL.md` は分析処理のテスト設計・実行・判定を扱う。表形式の特徴量生成・結合と、モデリングでの学習範囲・推論との一致はそれぞれの参照文書に置く。
+- `plugins/inquiry-lab/skills/analysis-testing/SKILL.md` は学習設定の読み込みを含む分析処理のテスト設計・実行・判定を扱う。表形式の特徴量生成・結合と、モデリングでの学習範囲・推論との一致はそれぞれの参照文書に置く。
   新しい用途のテストを追加するときは、このSkillの `references/` に文書を置き、`SKILL.md` に選択条件を加える。
 - `plugins/inquiry-lab/skills/error-analysis/SKILL.md`：計画した範囲の誤差を一括診断し、報告して終了する手順。
   `references/diagnostics.md`で変更前後の誤りを比較し、弱点の改善と新たな苦手領域・悪化を確認する。

@@ -179,7 +179,7 @@ testは最終ホールドアウトで、必要な場合に開発開始前に確�
 表現の設計・共同評価・採用基準はSkill、診断手法の選択は[models-understanding](plugins/inquiry-lab/skills/models-understanding/SKILL.md)を参照します。
 [レポート雛形](plugins/inquiry-lab/skills/feature-design/assets/report.md)では、変更の意図と検証結果、採否の根拠を対応づけます。
 
-[分析処理のテスト](plugins/inquiry-lab/skills/analysis-testing/SKILL.md)は、元テーブルからの特徴量生成と最終結合、学習・推論への情報の混入を、用途に合うケースで確かめます。
+[分析処理のテスト](plugins/inquiry-lab/skills/analysis-testing/SKILL.md)は、学習設定を通常のローダーで読み込めるか、特徴量の生成・結合が期待どおりか、学習・推論に利用できない情報が混ざるかを、依頼に合わせて確かめます。
 たとえば「`$inquiry-lab:analysis-testing` で、後から届いた注文を加えても過去の予測行の特徴量が変わらないかテストして」と依頼できます。
 
 予測が外れる対象・条件を調べる案件では、[誤差分析Skill](plugins/inquiry-lab/skills/error-analysis/SKILL.md)を使います。
@@ -204,13 +204,13 @@ CLIの `init` と `run new` に `--template eda` を付けると、このEDA用r
 
 次に何を調べるかが観測結果で変わるとき、`analyze` は反復探索を選びます。「`$inquiry-lab:analyze` を使って、観測を受けて見方を変えながらEDAを繰り返して」と明示することもできます。
 [eda-loop](plugins/inquiry-lab/skills/eda-loop/SKILL.md) が、1shotの結果を読み、次の依頼・方向転換・停止を判断します。
-各回を新しいサブエージェントへ委任し、親は調査済み範囲と根拠から必要な情報を選んで渡します。
-子は親の会話履歴を自動継承せず、指定runの結果と成果物を返します。親が知見の統合と次の探索を担当します。
+ループ担当は調査済み範囲と根拠からその回に必要な情報を選び、毎回新しいサブエージェントに観察を依頼します。
+各回の担当は会話履歴を自動継承せず、指定runの結果と成果物をループ担当に返します。
 独立したサブエージェントを使えない環境では `eda-loop` は利用できません。`eda` 単独の1shot利用は可能です。
 対象・関心・予算の範囲で探索し、仮説の発見やモデル改善を完了条件にはしません。
 loopから各回へ渡す関心・入力・既知の観測・固定条件と裁量・予算・出力先は、[依頼と返却の契約](plugins/inquiry-lab/skills/eda/references/request.md)に定めています。
 loopは質問への回答と説明の不足から質問を見直し、必要な追加観察を次のrunへ渡します。
-analyzeの記録手順を使い、[統合レポート雛形](plugins/inquiry-lab/skills/eda-loop/assets/report.md)で `output.md` をまとめます。
+[統合レポート雛形](plugins/inquiry-lab/skills/eda-loop/assets/report.md)で各回の知見をまとめます。反復探索全体を別担当に委任した場合は、ループ担当が統合結果と停止理由を割当runで返し、全体進行担当が共有履歴・Core・`output.md` に反映します。全体進行担当が自らループを回す場合は `output.md` にまとめます。
 構成は「全体像の要約」「データと読み取りの前提」「データの特徴」「参考」の4章です。
 項目を横断した総括は要約にまとめ、特徴の章では各観点の知見・探索経緯・未確認の範囲を示し、詳細を各runへつなぎます。
 想定質問・項目別の回答・次の探索候補はrunに、停止理由と再開条件は作業履歴に残します。
@@ -501,7 +501,7 @@ Polars DataFrameを受け取り、固定した見た目の図を保存します�
 
 ## 開発
 
-このリポジトリで分析手順やレポート雛形を保守するときは、変更するテーマに応じて開発用 Skill を使います。
+このリポジトリで分析手順やレポート雛形を保守するときは、[プラグインの保守方針](plugins/inquiry-lab/maintenance/policy.md)で各スキルの役割と変更先を確認し、テーマに応じて開発用 Skill を使います。
 
 - 「EDA の観察結果をまとめる雛形を見直したい」など、分析の進行・探索に関する変更は [create-analysis-template](.agents/skills/create-analysis-template/SKILL.md) が扱います。
 - 「特徴量候補を見送った根拠を比較レポートに残したい」など、モデルの改善・比較・診断に関する変更は [create-modeling-template](.agents/skills/create-modeling-template/SKILL.md) が扱います。
