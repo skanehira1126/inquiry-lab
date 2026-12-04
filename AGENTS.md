@@ -22,7 +22,7 @@ Notebook Workbenchにも同等CLIを残せるが、inquiry-labは実行時に依
 `visualize.common.plot_count` はカテゴリ別件数・群内割合を棒グラフで保存し、未集計なら行数、集計済みなら指定件数列を合計する。
 `plot_calibration_curve` は確率の較正曲線と、同じビンのサンプル数を重ねて保存する。
 `plugins/inquiry-lab/skills/analyze/` が分析の進行・記録・最終レポートを扱う。
-`plugins/inquiry-lab/skills/clarify/` は分析で答える問いと、何が分かれば十分かを利用者と合意する。単独での目的の相談や、analyzeで目的の解釈が分かれる場合に使う。
+`plugins/inquiry-lab/skills/clarify/` は問いと、何が分かれば十分かを利用者と合意する。目的の相談や、analyze・modelingで目的の解釈や条件の優先順位が決まらない場合に使う。
 `plugins/inquiry-lab/skills/modeling/` は予測モデルの新規構築・改善、範囲を指定した設定比較・特徴量設計の入口。
 学習・評価と性格把握を出発点に、広い仮説探索と深掘りを繰り返し、事実から全体の見立てを更新する。
 `plugins/inquiry-lab/skills/models-understanding/` は構成・性能・入力依存と過去の変更への反応から性格を帰納的に把握し、runで返す。

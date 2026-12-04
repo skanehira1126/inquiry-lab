@@ -130,7 +130,7 @@ importance・係数・SHAP・permutation importanceを必要に応じて選び�
 `models-understanding`、`error-analysis` から目的と入力に合うSkillを選びます。
 モデルを変更して比較・改善する依頼はmodelingへ渡します。該当するものがなければ最初の試行に必要な情報から整理します。
 
-依頼の読み方によって必要な証拠が変わるとき、`analyze` は [clarify](plugins/inquiry-lab/skills/clarify/SKILL.md) で目的を確かめます。
+`analyze` と `modeling` は、目的や優先する条件が定まらず判断が分かれるときに [clarify](plugins/inquiry-lab/skills/clarify/SKILL.md) を使います。
 問いだけを整理したいときは「`$inquiry-lab:clarify` で、配送の遅れについて何を明らかにしたいか一緒に整理して」と直接依頼できます。合意した問いと、どこまで分かれば役立つかを短く返します。
 
 プラグイン導入後は、たとえば「`$inquiry-lab:analyze` を使って、
