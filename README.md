@@ -4,7 +4,7 @@
 プラグインには、目的と判断基準を整理し、試行結果に応じて次の作業を選ぶ
 `analyze`、分析の目的を利用者と合意する `clarify`、直接測れない性質を表す指標を定義する `proxy-measure-design`、モデルの構築・改善を進める `modeling`、性格を把握する `models-understanding`、観察から次の問いを選ぶ `eda`、`parameter-tuning`、`feature-design`、`error-analysis`、分析処理をテストする `analysis-testing` を同梱しています。
 コードの実装には `inquiry-lab-api` が公開関数の選択・入力条件・呼び出し方を案内します。
-EDAは表形式・イベントと反復観測・予測準備の参照を組み合わせて使います。
+初めて扱う一つのデータセットの基本把握には `dataset-profile` を使います。EDAは表形式・イベントと反復観測・予測準備の参照を組み合わせて使います。
 テンプレート集はモデルのパラメータチューニング、特徴量選択・エンジニアリング、誤差分析を提供しています。
 
 CLIは `init` で分析先と最初のrun、`run new` で追加runのテンプレートを展開し、
@@ -84,6 +84,10 @@ inquiry-lab/
 │       │       ├── events.md
 │       │       ├── prediction.md
 │       │       └── request.md         # 呼出元との依頼・返却の契約
+│       ├── dataset-profile/
+│       │   ├── SKILL.md                # 一件の意味、収録範囲、値の読み方を確かめる
+│       │   ├── agents/openai.yaml
+│       │   └── assets/report.md
 │       ├── parameter-tuning/
 │       │   ├── SKILL.md                # 設定の比較・選定
 │       │   ├── agents/openai.yaml     # 自動選択を無効化
@@ -192,6 +196,8 @@ testは最終ホールドアウトで、必要な場合に開発開始前に確�
 改善の実行・採用比較とtestへ進む判断は全体進行担当へ返します。
 [レポート雛形](plugins/inquiry-lab/skills/error-analysis/assets/report.md)は、検証項目の報告、傾向が見つかった項目、それぞれの検証方法と内容、適用範囲と次の検証、参考の順にまとめます。
 全項目の結果を先に示し、特徴的な傾向から方法と根拠を辿れるようにします。
+
+「`$inquiry-lab:analyze` で、この問い合わせ台帳の一行が何を表し、受付日時や空欄をどう読めばよいか教えて」と頼むと、[dataset-profile](plugins/inquiry-lab/skills/dataset-profile/SKILL.md) を使います。実際の一件を読み解き、値の分布と収録条件、仕様を確認できなかった点をrunにまとめます。文書群や画像集にも使えます。
 
 [eda](plugins/inquiry-lab/skills/eda/SKILL.md) は、データの構造と実例から問いを立て、観察結果を受けて必要な比較を選びます。たとえば「`$inquiry-lab:analyze` で、問い合わせが増えた背景をこの記録から調べて」と依頼できます。件数の増加が見えたら、利用者数や内訳の変化でどこまで説明できるかを調べ、何が分かったところで区切ったかを報告します。
 「今回は今月と先月の問い合わせ率を比較して、どこまで差が読み取れるか教えて」と範囲を絞れば、その一回の観察と残る問いを返します。

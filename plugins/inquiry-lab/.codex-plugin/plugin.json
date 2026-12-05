@@ -11,7 +11,7 @@
   "interface": {
     "displayName": "Inquiry Lab",
     "shortDescription": "問いと判断基準を整理し、根拠に沿って分析を進める",
-    "longDescription": "analyzeは目的に応じて分析を進め、履歴と最終レポートをつなぎます。clarifyは分析で答えたい問いを利用者と合意します。proxy-measure-designは直接測れない性質を表す指標を定義し、目的に照らして検証します。modelingは予測モデルの新規構築・改善の入口として、学習・評価とmodels-understandingによる性格把握から、広い仮説探索と深掘りを繰り返して改善を進めます。models-understandingは構成・性能・入力依存と変更への反応から帰納的な見立てを返します。edaはデータの特徴を調べ、観察結果に応じて次の問いを選び、根拠と限界をまとめます。parameter-tuning、feature-design、error-analysisは設定比較、特徴量設計、誤差診断を扱います。analysis-testingは学習設定の読み込み、特徴量の前処理、学習・推論へのデータリークをテストします。分析の自動選択の入口はanalyzeとmodelingです。inquiry-lab-apiは実装時に公開関数の選択・入力条件・使い方を確認します。",
+    "longDescription": "analyzeは目的に応じて分析を進め、履歴と最終レポートをつなぎます。clarifyは分析で答えたい問いを利用者と合意します。proxy-measure-designは直接測れない性質を表す指標を定義し、目的に照らして検証します。modelingは予測モデルの新規構築・改善の入口として、学習・評価とmodels-understandingによる性格把握から、広い仮説探索と深掘りを繰り返して改善を進めます。models-understandingは構成・性能・入力依存と変更への反応から帰納的な見立てを返します。dataset-profileは一つのデータセットの収録範囲と値の読み方を実例から整理します。edaはデータの特徴を調べ、観察結果に応じて次の問いを選び、根拠と限界をまとめます。parameter-tuning、feature-design、error-analysisは設定比較、特徴量設計、誤差診断を扱います。analysis-testingは学習設定の読み込み、特徴量の前処理、学習・推論へのデータリークをテストします。分析の自動選択の入口はanalyzeとmodelingです。inquiry-lab-apiは実装時に公開関数の選択・入力条件・使い方を確認します。",
     "developerName": "inquiry-lab contributors",
     "category": "Productivity",
     "capabilities": ["Interactive", "Read", "Write"],

@@ -29,6 +29,7 @@ Notebook Workbenchにも同等CLIを残せるが、inquiry-labは実行時に依
 `plugins/inquiry-lab/skills/models-understanding/` は構成・性能・入力依存と過去の変更への反応から性格を帰納的に把握し、runで返す。
 必要な範囲の誤差分析を使い、次の行動の決定は呼出元が担当する。
 `plugins/inquiry-lab/skills/eda/` は表形式・イベントと反復観測・予測準備の見方を組み合わせ、観察結果から次の問いと区切りを判断する。一回分の比較を指定した依頼にも応じる。
+`plugins/inquiry-lab/skills/dataset-profile/` は一つのデータセットの基本把握を担い、一件の意味・収録範囲・値の読み方を実例とともにrunで返す。
 `plugins/inquiry-lab/skills/parameter-tuning/`、`plugins/inquiry-lab/skills/feature-design/`、`plugins/inquiry-lab/skills/error-analysis/` は、
 設定の比較・選定、特徴量の選択・設計、モデルの誤差診断をそれぞれ扱う。
 各Skillの基本手順と終了条件は `SKILL.md`、詳細は `references/`、レポート雛形は `assets/` に置く。
@@ -85,7 +86,7 @@ CLIによる学習・探索の自動実行は未実装。
   EDAの正本は `plugins/inquiry-lab/skills/eda/assets/result.md` とし、変更時は同じ内容を `templates/eda-result.md` へコピーして一致を検証する。
 - `tests/test_cli.py`：CLIの公開挙動、生成物、既存データの保護、展開失敗時の後始末を検証する。
 - `plugins/inquiry-lab/skills/analyze/SKILL.md`：目的・判断基準の整理と、結果に応じた分析の進行判断。
-  EDA、直接測れない性質を表す指標の定義、モデルの理解・誤差診断を扱い、設定比較・特徴量設計はmodelingへ渡す。
+  データセットの基本把握、EDA、直接測れない性質を表す指標の定義、モデルの理解・誤差診断を扱い、設定比較・特徴量設計はmodelingへ渡す。
   再開に必要な情報と作業履歴の共通構成を扱う。CLIでJSONを記録してMarkdownを生成できる。
   分析先・runの準備と履歴の記録は `plugins/inquiry-lab/skills/analyze/references/history-recording.md` に集約し、各Skillから直接参照する。
   案件別の定量指標や未実装の段階別Skill・CLIを前提にしない。

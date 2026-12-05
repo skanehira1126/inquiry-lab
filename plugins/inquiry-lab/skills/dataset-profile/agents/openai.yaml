@@ -1,0 +1,5 @@
+interface:
+  display_name: "Dataset Profile"
+  short_description: "初見のデータセットの一件の意味、収録範囲、値や欠損の読み方をまとめる"
+policy:
+  allow_implicit_invocation: false
