@@ -1,5 +1,5 @@
 interface:
   display_name: "Exploratory Data Analysis"
-  short_description: "範囲を定めて一括で観察し、データの知見と仮説・次の問いを返す"
+  short_description: "観察結果から次の問いを選び、データの特徴と根拠、説明できる範囲をまとめる"
 policy:
   allow_implicit_invocation: false

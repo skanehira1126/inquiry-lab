@@ -2,7 +2,7 @@
 
 分析の進行を支援するCodexプラグインと、分析ワークスペースを作るPython CLIです。
 プラグインには、目的と判断基準を整理し、試行結果に応じて次の作業を選ぶ
-`analyze`、分析の目的を利用者と合意する `clarify`、直接測れない性質を表す指標を定義する `proxy-measure-design`、モデルの構築・改善を進める `modeling`、性格を把握する `models-understanding`、一括で観察する `eda`、探索を繰り返す `eda-loop`、`parameter-tuning`、`feature-design`、`error-analysis`、分析処理をテストする `analysis-testing` を同梱しています。
+`analyze`、分析の目的を利用者と合意する `clarify`、直接測れない性質を表す指標を定義する `proxy-measure-design`、モデルの構築・改善を進める `modeling`、性格を把握する `models-understanding`、観察から次の問いを選ぶ `eda`、`parameter-tuning`、`feature-design`、`error-analysis`、分析処理をテストする `analysis-testing` を同梱しています。
 コードの実装には `inquiry-lab-api` が公開関数の選択・入力条件・呼び出し方を案内します。
 EDAは表形式・イベントと反復観測・予測準備の参照を組み合わせて使います。
 テンプレート集はモデルのパラメータチューニング、特徴量選択・エンジニアリング、誤差分析を提供しています。
@@ -76,17 +76,14 @@ inquiry-lab/
 │       ├── eda/
 │       │   ├── SKILL.md                # データと目的に応じて見方を組み合わせる
 │       │   ├── agents/openai.yaml
-│       │   ├── assets/result.md       # 単発EDAの本文と作業記録
+│       │   ├── assets/result.md       # 一回分の観察と作業記録
+│       │   ├── assets/report.md       # 探索全体の統合レポート
 │       │   └── references/
 │       │       ├── tabular.md
 │       │       ├── data-inspection.md # CLIによる基本確認と結果の読み方
 │       │       ├── events.md
 │       │       ├── prediction.md
 │       │       └── request.md         # 呼出元との依頼・返却の契約
-│       ├── eda-loop/
-│       │   ├── SKILL.md                # EDAを繰り返し、次の依頼・継続・停止を判断する
-│       │   ├── agents/openai.yaml
-│       │   └── assets/report.md
 │       ├── parameter-tuning/
 │       │   ├── SKILL.md                # 設定の比較・選定
 │       │   ├── agents/openai.yaml     # 自動選択を無効化
@@ -112,8 +109,8 @@ inquiry-lab/
 └── pyproject.toml
 ```
 
-新しい分析テーマは `plugins/inquiry-lab/skills/<テーマ名>/` に独立したSkillと雛形を置き、担当する入口のanalyzeまたはmodelingから参照します。
-EDAで使う見方の追加は、`eda` の参照文書と選択条件を改訂します。
+実際の依頼から、用途固有の判断と返すべき成果を明確にできた分析テーマは、`plugins/inquiry-lab/skills/<テーマ名>/` に専門Skillと雛形を置き、analyzeまたはmodelingから参照します。
+複数の用途に共通するデータの見方は、`eda` の参照文書と選択条件に加えます。[専門Skillを追加する基準](plugins/inquiry-lab/maintenance/policy.md#スキルを追加する基準)
 
 ## 分析の入口：analyzeとmodeling
 
@@ -130,7 +127,7 @@ importance・係数・SHAP・permutation importanceを必要に応じて選び�
 直接実行でも`output.md`は更新せず、変更実験や次の行動の決定は呼出元が担当します。
 
 [analyze](plugins/inquiry-lab/skills/analyze/SKILL.md) は、分析目的を受け取り、対話で問いと判断基準を詰め、
-試行と評価を繰り返し、総評をまとめるSkillです。一括のEDAには `eda`、反復探索には `eda-loop` を使い、モデルの理解・診断には
+試行と評価を繰り返し、総評をまとめるSkillです。データの全体像や特定の現象を調べるには `eda` を使い、モデルの理解・診断には
 `models-understanding`、`error-analysis` から目的と入力に合うSkillを選びます。
 モデルを変更して比較・改善する依頼はmodelingへ渡します。該当するものがなければ最初の試行に必要な情報から整理します。
 
@@ -145,8 +142,7 @@ importance・係数・SHAP・permutation importanceを必要に応じて選び�
 たとえば「`$inquiry-lab:analyze` で、操作ログと問い合わせから、初めて使う人が申し込みのどの手順で迷いやすいかを見分けられるようにしたい」と依頼できます。
 `analyze` は [proxy-measure-design](plugins/inquiry-lab/skills/proxy-measure-design/SKILL.md) を使い、指標の計算方法と使える範囲を、比較の根拠とともに返します。判断に必要な観測が足りない場合は、その理由を示します。
 
-分析の入口は `analyze` と `modeling` で、自動選択を有効にしています。各専門Skillの `allow_implicit_invocation: false` により、
-`eda`・`eda-loop` を含めて自動選択を無効にしています。
+分析の入口は `analyze` と `modeling` で、自動選択を有効にしています。`eda` を含む各専門Skillには `allow_implicit_invocation: false` を設定しています。
 各入口から必要な専門Skillを読む構成で、利用者が個別に呼ぶ必要はありません。
 明示的なSkill指定は引き続き利用できます。
 
@@ -197,30 +193,11 @@ testは最終ホールドアウトで、必要な場合に開発開始前に確�
 [レポート雛形](plugins/inquiry-lab/skills/error-analysis/assets/report.md)は、検証項目の報告、傾向が見つかった項目、それぞれの検証方法と内容、適用範囲と次の検証、参考の順にまとめます。
 全項目の結果を先に示し、特徴的な傾向から方法と根拠を辿れるようにします。
 
-データの性質や利用上の前提を調べる案件では、[eda](plugins/inquiry-lab/skills/eda/SKILL.md) Skillで範囲を定めた1shotの探索を行います。
-「`$inquiry-lab:analyze` を使って、このデータを一括で概観し、知見と次の問いを返して」と依頼できます。
-全体像の把握では、イベントの性質、分布と構成、時間傾向、条件による違い、関係、観測上の制約を広く検討します。
-構造と実例から説明のための暫定的な質問を立て、表形式・イベント・予測準備の参照を組み合わせて確認・評価します。
-具体的な質問や方法はデータに合わせて選び、利用意図があれば、そこに使えそうな切り口も探します。
-計画した項目の観測・解釈または未実施の理由を報告して完了し、結果から生まれた切り口をその場で追い続けません。
-直接呼ぶ場合も出力は `runs/<番号>/result.md` と成果物で、`output.md` の執筆・更新は呼出元が担当します。
-[単発EDAの雛形](plugins/inquiry-lab/skills/eda/assets/result.md)は「今回の観察の位置づけ」「対象と方法」「観察結果と読み取り」「今回言えることと限界」「参考・再現情報」の5章です。
-何をどう観察し、その根拠からどこまで言えるかを確認できるようにします。質問別の回答や次の探索候補は付録に残します。
-CLIの `init` と `run new` に `--template eda` を付けると、このEDA用run雛形を展開します。
-汎用雛形で作成済みのrunは、記録を保ってこの構成へ整えます。
+[eda](plugins/inquiry-lab/skills/eda/SKILL.md) は、データの構造と実例から問いを立て、観察結果を受けて必要な比較を選びます。たとえば「`$inquiry-lab:analyze` で、問い合わせが増えた背景をこの記録から調べて」と依頼できます。件数の増加が見えたら、利用者数や内訳の変化でどこまで説明できるかを調べ、何が分かったところで区切ったかを報告します。
+「今回は今月と先月の問い合わせ率を比較して、どこまで差が読み取れるか教えて」と範囲を絞れば、その一回の観察と残る問いを返します。
 
-次に何を調べるかが観測結果で変わるとき、`analyze` は反復探索を選びます。「`$inquiry-lab:analyze` を使って、観測を受けて見方を変えながらEDAを繰り返して」と明示することもできます。
-[eda-loop](plugins/inquiry-lab/skills/eda-loop/SKILL.md) が、1shotの結果を読み、次の依頼・方向転換・停止を判断します。
-ループ担当は調査済み範囲と根拠からその回に必要な情報を選び、毎回新しいサブエージェントに観察を依頼します。
-各回の担当は会話履歴を自動継承せず、指定runの結果と成果物をループ担当に返します。
-独立したサブエージェントを使えない環境では `eda-loop` は利用できません。`eda` 単独の1shot利用は可能です。
-対象・関心・予算の範囲で探索し、仮説の発見やモデル改善を完了条件にはしません。
-loopから各回へ渡す関心・入力・既知の観測・固定条件と裁量・予算・出力先は、[依頼と返却の契約](plugins/inquiry-lab/skills/eda/references/request.md)に定めています。
-loopは質問への回答と説明の不足から質問を見直し、必要な追加観察を次のrunへ渡します。
-[統合レポート雛形](plugins/inquiry-lab/skills/eda-loop/assets/report.md)で各回の知見をまとめます。反復探索全体を別担当に委任した場合は、ループ担当が統合結果と停止理由を割当runで返し、全体進行担当が共有履歴・Core・`output.md` に反映します。全体進行担当が自らループを回す場合は `output.md` にまとめます。
-構成は「全体像の要約」「データと読み取りの前提」「データの特徴」「参考」の4章です。
-項目を横断した総括は要約にまとめ、特徴の章では各観点の知見・探索経緯・未確認の範囲を示し、詳細を各runへつなぎます。
-想定質問・項目別の回答・次の探索候補はrunに、停止理由と再開条件は作業履歴に残します。
+観察ごとの結果・読み取り・限界・再現情報は[観察の雛形](plugins/inquiry-lab/skills/eda/assets/result.md)に沿って `runs/<番号>/result.md` に残します。CLIの `init` と `run new` で `--template eda` を指定すると、この雛形を展開できます。
+探索全体を依頼した場合は、[統合レポート](plugins/inquiry-lab/skills/eda/assets/report.md)から問いへの答えと各観察の根拠を辿れます。全体進行担当は `output.md` にまとめ、探索を仮説単位で任された担当は統合結果を割当runで返します。[依頼と返却の契約](plugins/inquiry-lab/skills/eda/references/request.md)
 
 ## CLIの導入と実行
 

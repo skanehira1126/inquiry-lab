@@ -75,8 +75,8 @@ JSONの項目とCLI操作は[分析先と履歴の共通手順](history-recordin
 各専門Skillの出力手順と `assets/report.md` を、総評を作る段階で参照する。
 委任された専門Skillは[委任の単位](tree.md#委任の単位)に従って tree を更新し、割当runに結果を返す。Core・共有履歴・`output.md`は全体進行担当が更新する。
 単独実行の出力先は各Skillの指定に従う。
-EDAの1shotは、[依頼と返却の契約](../../eda/references/request.md)に従ってrun結果と成果物を返す。
-反復探索の統合レポートには、[eda-loopのレポート雛形](../../eda-loop/assets/report.md)を使い、各回の知見を統合して対応するrunへつなぐ。
+EDAでは、[依頼と返却の契約](../../eda/references/request.md)に従って各回の観察をrunに残す。
+探索全体の答えは[EDAの統合レポート雛形](../../eda/assets/report.md)にまとめ、根拠となる観察runへつなぐ。
 各章の役割、小見出しの作り方、本文に必要な値・図表、詳細へ参照する情報は専門Skillの出力手順に従う。
 [パラメータチューニングの雛形](../../parameter-tuning/assets/report.md)は、
 結論、性能と診断、調整方針と検証、適用範囲と課題、参考を大章とする。
