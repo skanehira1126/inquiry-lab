@@ -2,7 +2,7 @@
 
 分析の進行を支援するCodexプラグインと、分析ワークスペースを作るPython CLIです。
 プラグインには、目的と判断基準を整理し、試行結果に応じて次の作業を選ぶ
-`analyze`、分析の目的を利用者と合意する `clarify`、モデルの構築・改善を進める `modeling`、性格を把握する `models-understanding`、一括で観察する `eda`、探索を繰り返す `eda-loop`、`parameter-tuning`、`feature-design`、`error-analysis`、分析処理をテストする `analysis-testing` を同梱しています。
+`analyze`、分析の目的を利用者と合意する `clarify`、直接測れない性質を表す指標を定義する `proxy-measure-design`、モデルの構築・改善を進める `modeling`、性格を把握する `models-understanding`、一括で観察する `eda`、探索を繰り返す `eda-loop`、`parameter-tuning`、`feature-design`、`error-analysis`、分析処理をテストする `analysis-testing` を同梱しています。
 コードの実装には `inquiry-lab-api` が公開関数の選択・入力条件・呼び出し方を案内します。
 EDAは表形式・イベントと反復観測・予測準備の参照を組み合わせて使います。
 テンプレート集はモデルのパラメータチューニング、特徴量選択・エンジニアリング、誤差分析を提供しています。
@@ -55,6 +55,10 @@ inquiry-lab/
 │       ├── clarify/
 │       │   ├── SKILL.md                # 分析で答える問いを利用者と合意する
 │       │   └── agents/openai.yaml
+│       ├── proxy-measure-design/
+│       │   ├── SKILL.md                # 直接測れない性質を表す指標の定義と検証
+│       │   ├── agents/openai.yaml
+│       │   └── assets/report.md
 │       ├── modeling/
 │       │   ├── SKILL.md                # 学習・評価、広い仮説探索と深掘りによる改善
 │       │   ├── agents/openai.yaml
@@ -137,6 +141,9 @@ importance・係数・SHAP・permutation importanceを必要に応じて選び�
 分析の目的と判断基準を整理し、必要な試行を進めて」と依頼します。
 計画だけの依頼にも対応します。導入前に試す場合は、このリポジトリの
 `plugins/inquiry-lab/skills/analyze/SKILL.md` を指定できます。
+
+たとえば「`$inquiry-lab:analyze` で、操作ログと問い合わせから、初めて使う人が申し込みのどの手順で迷いやすいかを見分けられるようにしたい」と依頼できます。
+`analyze` は [proxy-measure-design](plugins/inquiry-lab/skills/proxy-measure-design/SKILL.md) を使い、指標の計算方法と使える範囲を、比較の根拠とともに返します。判断に必要な観測が足りない場合は、その理由を示します。
 
 分析の入口は `analyze` と `modeling` で、自動選択を有効にしています。各専門Skillの `allow_implicit_invocation: false` により、
 `eda`・`eda-loop` を含めて自動選択を無効にしています。

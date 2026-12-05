@@ -12,10 +12,11 @@ inquiry-lab は、データを理解したい人や予測モデルの変更を�
 
 分析を自動選択する入口は `analyze` と `modeling`。分析の専門スキルは入口から参照するか、利用者が明示して使う。実装支援の `inquiry-lab-api` は公開関数の確認や利用時にも自動選択できる。
 
-| スキル別の保守方針 | 利用者・呼出元に返すものと判断の範囲 |
+| スキル | 利用者・呼出元に返すものと判断の範囲 |
 |---|---|
 | [analyze](../skills/analyze/maintenance/policy.md) | データや現象を理解したい利用者のために観察・診断を選び、計画、再開、継続・停止、総評を担う。 |
 | [clarify](../skills/clarify/maintenance/policy.md) | 利用者と合意した問いと、どこまで分かれば十分かを返す。目的の相談だけでも完了できる。 |
+| [proxy-measure-design](../skills/proxy-measure-design/SKILL.md) | 直接測れない性質について、目的に照らして検証した指標の定義と適用範囲、または定義を見送る根拠を返す。 |
 | [eda](../skills/eda/maintenance/policy.md) | データの特徴・限界を、一つの観察計画に基づく run として返す。追加の問いは候補として渡す。 |
 | [eda-loop](../skills/eda-loop/maintenance/policy.md) | 全体進行担当は反復探索を別担当に委任できる。ループ担当が次の観察と停止を判断し、委任時は統合した知見を全体進行担当に返す。 |
 | [modeling](../skills/modeling/maintenance/policy.md) | モデルを作る・変える利用者のために、学習・診断を基に次の試行、全体の採否と終了を決める。範囲指定の比較はその結果を返す。 |

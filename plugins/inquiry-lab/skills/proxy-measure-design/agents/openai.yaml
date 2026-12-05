@@ -1,0 +1,5 @@
+interface:
+  display_name: "Proxy Measure Design"
+  short_description: "直接測れない性質を記録から捉え、指標やラベルの定義と適用範囲を検証する"
+policy:
+  allow_implicit_invocation: false

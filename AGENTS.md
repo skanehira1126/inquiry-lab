@@ -23,6 +23,7 @@ Notebook Workbenchにも同等CLIを残せるが、inquiry-labは実行時に依
 `plot_calibration_curve` は確率の較正曲線と、同じビンのサンプル数を重ねて保存する。
 `plugins/inquiry-lab/skills/analyze/` が分析の進行・記録・最終レポートを扱う。
 `plugins/inquiry-lab/skills/clarify/` は問いと、何が分かれば十分かを利用者と合意する。目的の相談や、analyze・modelingで目的の解釈や条件の優先順位が決まらない場合に使う。
+`plugins/inquiry-lab/skills/proxy-measure-design/` は直接測れない性質を表す指標やラベルを定義し、目的に照らした検証結果と適用範囲をrunで返す。
 `plugins/inquiry-lab/skills/modeling/` は予測モデルの新規構築・改善、範囲を指定した設定比較・特徴量設計の入口。
 学習・評価と性格把握を出発点に、広い仮説探索と深掘りを繰り返し、事実から全体の見立てを更新する。
 `plugins/inquiry-lab/skills/models-understanding/` は構成・性能・入力依存と過去の変更への反応から性格を帰納的に把握し、runで返す。
@@ -86,10 +87,12 @@ CLIによる学習・探索の自動実行は未実装。
   EDAの正本は `plugins/inquiry-lab/skills/eda/assets/result.md` とし、変更時は同じ内容を `templates/eda-result.md` へコピーして一致を検証する。
 - `tests/test_cli.py`：CLIの公開挙動、生成物、既存データの保護、展開失敗時の後始末を検証する。
 - `plugins/inquiry-lab/skills/analyze/SKILL.md`：目的・判断基準の整理と、結果に応じた分析の進行判断。
-  EDAとモデルの理解・誤差診断を扱い、設定比較・特徴量設計はmodelingへ渡す。
+  EDA、直接測れない性質を表す指標の定義、モデルの理解・誤差診断を扱い、設定比較・特徴量設計はmodelingへ渡す。
   再開に必要な情報と作業履歴の共通構成を扱う。CLIでJSONを記録してMarkdownを生成できる。
   分析先・runの準備と履歴の記録は `plugins/inquiry-lab/skills/analyze/references/history-recording.md` に集約し、各Skillから直接参照する。
   案件別の定量指標や未実装の段階別Skill・CLIを前提にしない。
+- `plugins/inquiry-lab/skills/proxy-measure-design/SKILL.md`：見分けたい違いをCoreに置き、仮説の枝で付与規則とその妥当性を検討する。
+  `assets/report.md` で定義の採否、適用例、検証根拠と限界をrunにまとめる。
 - `plugins/inquiry-lab/skills/modeling/SKILL.md`：学習・評価と性格把握から、広い仮説探索・深掘り・見立ての更新を繰り返す。
   初期構成・設定探索、仮説生成、行動選択、時間内での終了判断の正本。
   `references/data-usage.md`をモデル関連Skillのデータ利用方針の正本とする。
