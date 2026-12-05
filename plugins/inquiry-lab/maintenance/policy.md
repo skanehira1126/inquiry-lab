@@ -18,7 +18,7 @@ inquiry-lab は、データを理解したい人や予測モデルの変更を�
 | [clarify](../skills/clarify/maintenance/policy.md) | 利用者と合意した問いと、どこまで分かれば十分かを返す。目的の相談だけでも完了できる。 |
 | [proxy-measure-design](../skills/proxy-measure-design/SKILL.md) | 直接測れない性質について、目的に照らして検証した指標の定義と適用範囲、または定義を見送る根拠を返す。 |
 | [eda](../skills/eda/maintenance/policy.md) | データの全体像や特定の現象を知りたい人に、観察を重ねて得た理解と限界を返す。一回分の観察を依頼された場合は、そのrunを返す。 |
-| [dataset-profile](../skills/dataset-profile/SKILL.md) | 初めて一つのデータセットを読む人に、一件の意味と値の読み方を、生成過程・実例・確認範囲を添えて返す。 |
+| [dataset-profile](../skills/dataset-profile/SKILL.md) | 一つのデータセットを読む人に、一件の意味や値の読み方、観測した項目間・時点間の関連を、生成過程・実例・確認範囲を添えて返す。 |
 | [modeling](../skills/modeling/maintenance/policy.md) | モデルを作る・変える利用者のために、学習・診断を基に次の試行、全体の採否と終了を決める。範囲指定の比較はその結果を返す。 |
 | [models-understanding](../skills/models-understanding/maintenance/policy.md) | 学習済みモデルの構成・性能・入力依存・変更履歴を読み、振る舞いの説明と未確認事項を run で返す。 |
 | [error-analysis](../skills/error-analysis/maintenance/policy.md) | 予測と正解を照合し、指定範囲でどこにどの程度の誤差があるかを診断する。改善実験は呼出元が判断する。 |

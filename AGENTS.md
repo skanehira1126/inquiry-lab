@@ -29,7 +29,7 @@ Notebook Workbenchにも同等CLIを残せるが、inquiry-labは実行時に依
 `plugins/inquiry-lab/skills/models-understanding/` は構成・性能・入力依存と過去の変更への反応から性格を帰納的に把握し、runで返す。
 必要な範囲の誤差分析を使い、次の行動の決定は呼出元が担当する。
 `plugins/inquiry-lab/skills/eda/` は表形式・イベントと反復観測・予測準備の見方を組み合わせ、観察結果から次の問いと区切りを判断する。一回分の比較を指定した依頼にも応じる。
-`plugins/inquiry-lab/skills/dataset-profile/` は一つのデータセットの基本把握を担い、一件の意味・収録範囲・値の読み方を実例とともにrunで返す。
+`plugins/inquiry-lab/skills/dataset-profile/` は一つのデータセットの基本把握を担い、一件の意味・収録範囲・値の読み方と、必要に応じて項目間・時点間に観測した関連をrunで返す。
 `plugins/inquiry-lab/skills/parameter-tuning/`、`plugins/inquiry-lab/skills/feature-design/`、`plugins/inquiry-lab/skills/error-analysis/` は、
 設定の比較・選定、特徴量の選択・設計、モデルの誤差診断をそれぞれ扱う。
 各Skillの基本手順と終了条件は `SKILL.md`、詳細は `references/`、レポート雛形は `assets/` に置く。
