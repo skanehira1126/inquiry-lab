@@ -154,6 +154,10 @@ def test_tree_updates_preserve_target_ids_and_replace_selected_references():
 
 def test_public_tree_factories_round_trip(tmp_path):
     tree = il.tree(core_id="C", goal="目的")
+    assert tree.dump_dict() == {
+        "core": {"id": "C", "goal": "目的", "status": "in_progress", "evidence_items": []},
+        "nodes": [],
+    }
     core = tree.get("C")
     core.status = "completed"
     path = tmp_path / "tree.json"

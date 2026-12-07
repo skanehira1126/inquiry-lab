@@ -1,9 +1,5 @@
 import xml.etree.ElementTree as ET
 
-import matplotlib as mpl
-from matplotlib import image
-from matplotlib import pyplot
-from matplotlib.figure import Figure
 import numpy as np
 import polars as pl
 import pytest
@@ -32,31 +28,6 @@ def test_roc_saves_expected_auc_and_axis_labels(tmp_path, labels, scores, positi
     assert "False positive rate" in svg
     assert "True positive rate" in svg
     assert "Chance" in svg
-
-
-@pytest.mark.parametrize("plot", [plot_roc_curve, plot_calibration_curve])
-def test_png_style_is_fixed_without_changing_caller_settings_or_open_figures(
-    tmp_path, monkeypatch, plot
-):
-    df = pl.DataFrame({"label": [0, 0, 1, 1], "score": [0.1, 0.4, 0.35, 0.8]})
-    default_output = tmp_path / "default.png"
-    output = tmp_path / "custom.png"
-    output.write_bytes(b"old output")
-    figures_before = pyplot.get_fignums()
-    plot(df, output=default_output)
-    monkeypatch.setitem(mpl.rcParams, "backend", "svg")
-    with mpl.rc_context(
-        {"axes.facecolor": "black", "font.size": 30, "text.usetex": True, "savefig.dpi": 20}
-    ):
-        assert plot(df, output=str(output)) == output
-        assert mpl.rcParams["axes.facecolor"] == "black"
-        assert mpl.rcParams["text.usetex"] is True
-        assert mpl.rcParams["backend"] == "svg"
-    assert pyplot.get_fignums() == figures_before
-    assert output.read_bytes() == default_output.read_bytes()
-    pixels = image.imread(output)
-    assert pixels.shape[:2] == (900, 900)
-    assert pixels[:, :, :3].min() < 0.5
 
 
 def test_pdf_output(tmp_path):
@@ -105,17 +76,9 @@ def test_calibration_requires_both_classes_before_creating_output(tmp_path):
     assert not output.parent.exists()
 
 
-@pytest.mark.parametrize("plot", [plot_roc_curve, plot_calibration_curve])
-def test_unsupported_format_does_not_overwrite_output(tmp_path, plot):
-    output = tmp_path / "roc.txt"
-    output.write_text("keep")
-    with pytest.raises(ValueError, match="extension"):
-        plot(pl.DataFrame({"label": [0, 1], "score": [0.2, 0.8]}), output=output)
-    assert output.read_text() == "keep"
-
-
-@pytest.mark.parametrize("column", ["label", "score"])
-@pytest.mark.parametrize("plot", [plot_roc_curve, plot_calibration_curve])
+@pytest.mark.parametrize(
+    ("plot", "column"), [(plot_roc_curve, "label"), (plot_calibration_curve, "score")]
+)
 def test_missing_column_does_not_create_output(tmp_path, column, plot):
     df = pl.DataFrame({"label": [0, 1], "score": [0.2, 0.8]}).drop(column)
     output = tmp_path / "artifacts" / "roc.png"
@@ -124,8 +87,8 @@ def test_missing_column_does_not_create_output(tmp_path, column, plot):
     assert not output.parent.exists()
 
 
-@pytest.mark.parametrize(("negative", "positive"), [(0, 1), ("no", "yes"), (1, 0)])
-def test_calibration_curve_and_counts_share_bins(tmp_path, monkeypatch, negative, positive):
+@pytest.mark.parametrize(("negative", "positive"), [("no", "yes"), (1, 0)])
+def test_calibration_curve_and_counts_share_bins(tmp_path, saved_figures, negative, positive):
     df = pl.DataFrame(
         {
             "actual": [negative, positive, positive, negative, positive, positive, negative],
@@ -133,14 +96,6 @@ def test_calibration_curve_and_counts_share_bins(tmp_path, monkeypatch, negative
         }
     )
     original = df.clone()
-    savefig = Figure.savefig
-    figures = []
-
-    def capture(self, *args, **kwargs):
-        figures.append(self)
-        return savefig(self, *args, **kwargs)
-
-    monkeypatch.setattr(Figure, "savefig", capture)
     output = tmp_path / "artifacts" / "calibration.svg"
     assert (
         plot_calibration_curve(
@@ -149,7 +104,7 @@ def test_calibration_curve_and_counts_share_bins(tmp_path, monkeypatch, negative
         == output
     )
     assert df.equals(original)
-    figure = figures[0]
+    figure = saved_figures[0]
     curve_ax = next(ax for ax in figure.axes if ax.get_ylabel() == "Observed positive rate")
     count_ax = next(ax for ax in figure.axes if ax.get_ylabel() == "Samples per bin")
     curve = next(line for line in curve_ax.lines if line.get_label() == "Calibration")

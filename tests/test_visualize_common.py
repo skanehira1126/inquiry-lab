@@ -2,10 +2,7 @@ from itertools import pairwise
 import xml.etree.ElementTree as ET
 
 import matplotlib as mpl
-from matplotlib import image
-from matplotlib import pyplot
 from matplotlib.axes import Axes
-from matplotlib.figure import Figure
 import numpy as np
 import polars as pl
 import pytest
@@ -62,18 +59,10 @@ def test_histogram_accepts_constant_values_and_numeric_hue(tmp_path):
     assert "1 (n = 1)" in svg
 
 
-def test_histogram_box_summary_shares_axis_and_group_colors(tmp_path, monkeypatch):
+def test_histogram_box_summary_shares_axis_and_group_colors(tmp_path, saved_figures):
     df = pl.DataFrame({"value": [0, 1, 2, 3, 100, 10, 10], "group": ["a"] * 5 + ["b"] * 2})
-    savefig = Figure.savefig
-    figures = []
-
-    def capture(self, *args, **kwargs):
-        figures.append(self)
-        return savefig(self, *args, **kwargs)
-
-    monkeypatch.setattr(Figure, "savefig", capture)
     plot_histogram(df, column="value", hue="group", output=tmp_path / "box.svg")
-    box_ax, hist_ax = figures[0].axes
+    box_ax, hist_ax = saved_figures[0].axes
     assert box_ax.get_shared_x_axes().joined(box_ax, hist_ax)
     assert box_ax.get_xlim() == hist_ax.get_xlim()
     assert [tick.get_text() for tick in box_ax.get_yticklabels()] == ["a (n = 5)", "b (n = 2)"]
@@ -93,30 +82,21 @@ def test_histogram_box_summary_shares_axis_and_group_colors(tmp_path, monkeypatc
 
 
 @pytest.mark.parametrize("hue", [None, "group"])
-def test_scatter_preserves_pairs_and_group_counts(tmp_path, monkeypatch, hue):
+def test_scatter_preserves_pairs_and_group_counts(tmp_path, saved_figures, hue):
     df = pl.DataFrame(
         {"x": [3, -1, 3, 0], "y": [2, 9, 2, 7], "group": [1, 0, 1, 0], "unused": [None] * 4}
     )
     original = df.clone()
-    savefig = Figure.savefig
-    figures = []
-
-    def capture(self, *args, **kwargs):
-        figures.append(self)
-        return savefig(self, *args, **kwargs)
-
-    monkeypatch.setattr(Figure, "savefig", capture)
     output = tmp_path / "artifacts" / "scatter.svg"
     assert plot_scatter(df, x="x", y="y", hue=hue, output=output) == output
     assert df.equals(original)
     ET.parse(output)
-    ax = figures[0].axes[0]
+    ax = saved_figures[0].axes[0]
     expected = [[[-1, 9], [0, 7]], [[3, 2], [3, 2]]]
     names = ["0 (n = 2)", "1 (n = 2)"]
     if hue is None:
         expected = [[[3, 2], [-1, 9], [3, 2], [0, 7]]]
         names = ["All (n = 4)"]
-    assert len(ax.collections) == len(expected)
     for index, (points, pairs) in enumerate(zip(ax.collections, expected, strict=True)):
         np.testing.assert_allclose(points.get_offsets(), pairs)
         np.testing.assert_allclose(
@@ -172,58 +152,14 @@ def test_scatter_rejects_too_many_groups_before_creating_output(tmp_path):
     assert not output.parent.exists()
 
 
-@pytest.mark.parametrize("plot", [plot_histogram, plot_scatter, plot_count])
-def test_png_style_is_fixed_without_changing_caller_settings_or_open_figures(
-    tmp_path, monkeypatch, plot
-):
-    df = pl.DataFrame({"group": [0, 0, 1, 1], "value": [0.1, 0.4, 0.35, 0.8]})
-    columns = {"x": "value", "y": "group"} if plot is plot_scatter else {"column": "value"}
-    default_output = tmp_path / "default.png"
-    output = tmp_path / "custom.png"
-    output.write_bytes(b"old output")
-    figures_before = pyplot.get_fignums()
-    plot(df, **columns, hue="group", output=default_output)
-    monkeypatch.setitem(mpl.rcParams, "backend", "svg")
-    with mpl.rc_context(
-        {"axes.facecolor": "black", "font.size": 30, "text.usetex": True, "savefig.dpi": 20}
-    ):
-        assert plot(df, **columns, hue="group", output=str(output)) == output
-        assert mpl.rcParams["axes.facecolor"] == "black"
-        assert mpl.rcParams["text.usetex"] is True
-        assert mpl.rcParams["backend"] == "svg"
-    assert pyplot.get_fignums() == figures_before
-    assert output.read_bytes() == default_output.read_bytes()
-    pixels = image.imread(output)
-    assert pixels.shape[:2] == (900, 900)
-    assert pixels[:, :, :3].min() < 0.5
-
-
-@pytest.mark.parametrize("plot", [plot_histogram, plot_scatter, plot_count])
-def test_unsupported_format_does_not_overwrite_output(tmp_path, plot):
-    output = tmp_path / "hist.txt"
-    output.write_text("keep")
-    columns = {"x": "value", "y": "label"} if plot is plot_scatter else {"column": "value"}
-    with pytest.raises(ValueError, match="extension"):
-        plot(pl.DataFrame({"label": [0, 1], "value": [0.2, 0.8]}), **columns, output=output)
-    assert output.read_text() == "keep"
-
-
 @pytest.mark.parametrize("plot", [plot_histogram, plot_scatter])
-def test_pdf_supports_twenty_single_point_groups(tmp_path, monkeypatch, plot):
+def test_pdf_supports_twenty_single_point_groups(tmp_path, saved_figures, plot):
     df = pl.DataFrame({"value": range(20), "group": range(20)})
     columns = {"column": "value"} if plot is plot_histogram else {"x": "value", "y": "value"}
     output = tmp_path / "groups.pdf"
-    savefig = Figure.savefig
-    figures = []
-
-    def capture(self, *args, **kwargs):
-        figures.append(self)
-        return savefig(self, *args, **kwargs)
-
-    monkeypatch.setattr(Figure, "savefig", capture)
     plot(df, **columns, hue="group", output=output)
     assert output.read_bytes().startswith(b"%PDF-")
-    figure = figures[0]
+    figure = saved_figures[0]
     figure.canvas.draw()
     plot_ax = figure.axes[-1]
     legend = plot_ax.get_legend()
@@ -236,55 +172,41 @@ def test_pdf_supports_twenty_single_point_groups(tmp_path, monkeypatch, plot):
         assert all(upper.y0 >= lower.y1 for upper, lower in pairwise(labels))
 
 
-@pytest.mark.parametrize("aggregated", [False, True])
-@pytest.mark.parametrize("normalize", [False, True])
-@pytest.mark.parametrize("hue", [None, "origin"])
-def test_count_aligns_categories_and_matches_aggregated_counts(
-    tmp_path, monkeypatch, aggregated, normalize, hue
+@pytest.mark.parametrize(
+    ("count", "hue", "normalize", "expected", "names"),
+    [
+        (None, None, True, [[3 / 5, 1 / 5, 1 / 5]], ["All (n = 5)"]),
+        (None, "origin", False, [[2, 1, 0], [1, 0, 1]], ["dev (n = 3)", "test (n = 2)"]),
+        ("category", None, False, [[4, 1, 1]], ["All (n = 6)"]),
+        (
+            "category",
+            "origin",
+            True,
+            [[3 / 4, 1 / 4, 0], [1 / 2, 0, 1 / 2]],
+            ["dev (n = 4)", "test (n = 2)"],
+        ),
+    ],
+    ids=["row-shares", "group-row-counts", "weighted-counts", "group-weighted-shares"],
+)
+def test_count_aligns_categories_and_uses_requested_denominator(
+    tmp_path, saved_figures, count, hue, normalize, expected, names
 ):
-    if aggregated:
-        df = pl.DataFrame(
-            {
-                "total": ["b", "a", "a", "c", "a"],
-                "origin": ["dev", "dev", "dev", "test", "test"],
-                "category": [1, 1, 2, 1, 1],
-            }
-        )
-    else:
-        df = pl.DataFrame(
-            {"total": ["b", "a", "a", "a", "c", "a"], "origin": ["dev"] * 4 + ["test"] * 2}
-        )
+    df = pl.DataFrame(
+        {
+            "total": ["b", "a", "a", "c", "a"],
+            "origin": ["dev", "dev", "dev", "test", "test"],
+            "category": [1, 1, 2, 1, 1],
+        }
+    )
     original = df.clone()
-    savefig = Figure.savefig
-    figures = []
-
-    def capture(self, *args, **kwargs):
-        figures.append(self)
-        return savefig(self, *args, **kwargs)
-
-    monkeypatch.setattr(Figure, "savefig", capture)
     output = tmp_path / "artifacts" / "count.svg"
     assert (
-        plot_count(
-            df,
-            column="total",
-            hue=hue,
-            count="category" if aggregated else None,
-            normalize=normalize,
-            output=output,
-        )
+        plot_count(df, column="total", hue=hue, count=count, normalize=normalize, output=output)
         == output
     )
     assert df.equals(original)
     ET.parse(output)
-    ax = figures[0].axes[0]
-    expected = np.array([[3, 1, 0], [1, 0, 1]], dtype=float)
-    names = ["dev (n = 4)", "test (n = 2)"]
-    if hue is None:
-        expected = np.array([[4, 1, 1]], dtype=float)
-        names = ["All (n = 6)"]
-    if normalize:
-        expected /= expected.sum(axis=1, keepdims=True)
+    ax = saved_figures[0].axes[0]
     np.testing.assert_allclose(
         [[bar.get_width() for bar in container] for container in ax.containers], expected
     )

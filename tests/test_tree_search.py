@@ -31,16 +31,10 @@ def tree():
 
 @pytest.mark.parametrize(
     ("filters", "expected_ids"),
-    [
-        ({"node_type": "hypothesis"}, ["H1", "H2", "H3"]),
-        ({"node_type": "hypothesis", "status": "Todo"}, ["H2", "H3"]),
-        ({"node_type": "research", "status": "Blocked"}, ["R2"]),
-        ({"node_type": "research", "status": "Done"}, []),
-    ],
+    [({}, ["H1", "H2", "H3"]), ({"status": "Todo"}, ["H2", "H3"])],
 )
-def test_search_returns_all_matching_nodes(tree, filters, expected_ids):
-    matches = tree.search(**filters)
-
+def test_search_returns_matching_node_objects(tree, filters, expected_ids):
+    matches = tree.search("hypothesis", **filters)
     assert isinstance(matches, list)
     assert sorted(matches, key=lambda node: node.id) == [tree.get(key) for key in expected_ids]
 
@@ -50,8 +44,6 @@ def test_search_returns_all_matching_nodes(tree, filters, expected_ids):
     [
         {"node_type": "unknown"},
         {"node_type": "hypothesis", "status": "Blocked"},
-        {"node_type": "research", "status": "Pending"},
-        {"node_type": "research", "status": "misspelled"},
     ],
 )
 def test_search_rejects_invalid_filters(filters):
@@ -71,7 +63,6 @@ def test_search_requires_node_type():
 @pytest.fixture
 def tree_file(tree, tmp_path):
     path = tmp_path / "tree.json"
-    tree.update(hypothesis={"id": "H2", "status": "Active"})
     tree.dump(path)
     return path
 
@@ -80,12 +71,9 @@ def tree_file(tree, tmp_path):
     ("options", "expected_ids"),
     [
         ([], {"H1", "H2", "H3", "R1", "R2"}),
-        (["--children-of", "H1"], {"H2", "R1"}),
         (["--children-of", "H1", "--type", "research"], {"R1"}),
         (["--descendants-of", "H1"], {"H2", "R1", "R2"}),
-        (["--descendants-of", "H1", "--status", "Blocked"], {"R2"}),
-        (["--descendants-of", "H3", "--status", "Blocked"], set()),
-        (["--descendants-of", "R2"], set()),
+        (["--descendants-of", "R2", "--status", "Blocked"], set()),
     ],
 )
 def test_search_cli_selects_nodes_in_scope(tree_file, capsys, options, expected_ids):

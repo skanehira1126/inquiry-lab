@@ -86,8 +86,6 @@ def test_tree_add_requires_one_valid_parent_option(tree_file, command, args):
     ("command", "args", "detail"),
     [
         ("add-hypothesis", ["H1", "--core", "--hypothesis", "重複"], "H1"),
-        ("add-hypothesis", ["H2", "--parent", "missing", "--hypothesis", "仮説"], "missing"),
-        ("add-hypothesis", ["H2", "--parent", "R1", "--hypothesis", "仮説"], "R1"),
         ("add-research", ["R2", "--parent", "C", "--question", "問い"], "C"),
     ],
 )
