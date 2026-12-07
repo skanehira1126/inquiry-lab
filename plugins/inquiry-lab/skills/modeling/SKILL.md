@@ -22,6 +22,7 @@ description: "予測モデルの新規構築・改善、範囲を指定した設
 
 [分析先と履歴の共通手順](../analyze/references/history-recording.md)で依頼・run・履歴・treeを準備する。
 全体進行担当は Core を管理する。[仮説・調査を子に任せるとき](../analyze/references/tree.md#委任の単位)は、共有 tree の絶対パス、仮説 ID、依頼文書、割当 run を渡す。調査を任せる子には調査 ID も伝える。
+以前の評価設計や独立して調べたデータの適用条件を前提に使うときは、[TreeNode の採用と再検証](../analyze/references/tree.md#独立した分析の採用と再検証)で、どの結論を今回の判断に使ったか記録する。
 実装や検証を頼む子にも、比較条件を記した枝があればその参照先を添える。
 仮説・調査の担当者は、着手時に `state start` で自分の担当仮説を記録する。再開時は `state show STATE` で担当を読み、
 [modeling の引き継ぎ手順](references/tree.md)で採用中のモデルと今回の比較対象を確認する。

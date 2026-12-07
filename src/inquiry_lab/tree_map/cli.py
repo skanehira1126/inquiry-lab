@@ -9,6 +9,7 @@ from typing import get_args
 
 from inquiry_lab.tree_map import load_tree
 from inquiry_lab.tree_map import tree as new_tree
+from inquiry_lab.tree_map.node import BasicNodes
 from inquiry_lab.tree_map.node import CoreChanges
 from inquiry_lab.tree_map.node import CoreNode
 from inquiry_lab.tree_map.node import CoreStatus
@@ -19,6 +20,7 @@ from inquiry_lab.tree_map.node import ResearchChanges
 from inquiry_lab.tree_map.node import ResearchNode
 from inquiry_lab.tree_map.node import ResearchStatus
 from inquiry_lab.tree_map.node import TreeHypothesisChange
+from inquiry_lab.tree_map.node import TreeNode
 from inquiry_lab.tree_map.node import TreeResearchChange
 from inquiry_lab.tree_map.tree import InquiryTree
 from inquiry_lab.tree_map.tree import SearchType
@@ -72,6 +74,21 @@ def cli_add_research(path: Path, node_id: str, parent: str, question: str) -> No
         tree.add(ResearchNode(id=node_id, parent=parent, question=question))
 
 
+def cli_add_tree(path: Path, node_id: str, parent: str | None, source: Path) -> None:
+    with _edit_tree(path) as tree:
+        tree.add_tree(node_id, tree.core_id if parent is None else parent, source)
+
+
+def cli_adopt_tree(path: Path, node_id: str, reason: str) -> None:
+    with _edit_tree(path) as tree:
+        tree.adopt_tree(node_id, reason)
+
+
+def cli_add_recheck(path: Path, node_id: str, target_id: str, finding: str | None) -> None:
+    with _edit_tree(path) as tree:
+        tree.add_recheck(node_id, target_id, finding)
+
+
 def _save_update(
     path: Path,
     *,
@@ -113,19 +130,23 @@ def cli_update_research(
     _save_update(path, research={"id": node_id, **changes})
 
 
-def _summary(node: CoreNode | HypothesisNode | ResearchNode) -> tuple[str, str, str, str, str]:
+def _summary(node: CoreNode | BasicNodes) -> tuple[str, str, str, str, str]:
     if isinstance(node, CoreNode):
-        return node.id, "core", node.status, "-", node.goal
-    if isinstance(node, HypothesisNode):
-        return node.id, "hypothesis", node.status, node.parent, node.hypothesis
-    return node.id, "research", node.status, node.parent, node.question
+        return node.id, node.node_type, node.status, "-", node.goal
+    if isinstance(node, TreeNode):
+        label = node.snapshot.goal if node.snapshot is not None else node.goal
+    elif isinstance(node, HypothesisNode):
+        label = node.hypothesis
+    else:
+        label = node.question
+    return node.id, node.node_type, node.status, node.parent, label
 
 
-def _node_record(node: CoreNode | HypothesisNode | ResearchNode) -> dict:
-    return {"type": _summary(node)[1], **node.model_dump(mode="json")}
+def _node_record(node: CoreNode | BasicNodes) -> dict:
+    return {"type": node.node_type, **node.model_dump(mode="json")}
 
 
-def _print_nodes(nodes: Sequence[CoreNode | HypothesisNode | ResearchNode], as_json: bool) -> None:
+def _print_nodes(nodes: Sequence[CoreNode | BasicNodes], as_json: bool) -> None:
     if as_json:
         print(json.dumps([_node_record(node) for node in nodes], ensure_ascii=False, indent=2))
     elif nodes:
@@ -144,6 +165,7 @@ def cli_tree_search(
     descendants_of: str | None,
     as_json: bool,
     include_pruned_branch: bool = False,
+    rechecks: str | None = None,
 ) -> None:
     nodes = load_tree(path).search(
         node_type,
@@ -151,16 +173,34 @@ def cli_tree_search(
         children_of=children_of,
         descendants_of=descendants_of,
         include_pruned_branch=include_pruned_branch,
+        rechecks=rechecks,
     )
     _print_nodes(nodes, as_json)
 
 
-def cli_tree_details(path: Path, node_id: str) -> None:
-    print(json.dumps(_node_record(load_tree(path).get(node_id)), ensure_ascii=False, indent=2))
+def cli_tree_details(path: Path, node_id: str, source: bool = False) -> None:
+    tree = load_tree(path)
+    node = tree.source_core(node_id) if source else tree.get(node_id)
+    print(json.dumps(_node_record(node), ensure_ascii=False, indent=2))
 
 
 def cli_tree_ancestors(path: Path, node_id: str, as_json: bool) -> None:
     _print_nodes(load_tree(path).ancestors_of(node_id), as_json)
+
+
+def _branch_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("path", type=Path, help="existing tree JSON file")
+    parser.add_argument("node_id", metavar="NODE_ID")
+    parent = parser.add_mutually_exclusive_group(required=True)
+    parent.add_argument("--parent", metavar="ID", default=argparse.SUPPRESS)
+    parent.add_argument(
+        "--core",
+        dest="parent",
+        action="store_const",
+        const=None,
+        default=argparse.SUPPRESS,
+        help="attach directly to the tree's core",
+    )
 
 
 def register_tree_commands(tree: argparse.ArgumentParser) -> None:
@@ -170,14 +210,17 @@ def register_tree_commands(tree: argparse.ArgumentParser) -> None:
     init.add_argument("--core-id", required=True)
     init.add_argument("--goal", required=True)
     init.set_defaults(func=cli_tree_init)
-    status = actions.add_parser("status", help="show the assigned hypothesis and its research")
+    status = actions.add_parser(
+        "status", help="show an assigned hypothesis, its research and linked trees"
+    )
     status.add_argument("path", type=Path, metavar="TREE")
     status.add_argument("hypothesis_id", metavar="HYPOTHESIS_ID")
     status.set_defaults(func=cli_tree_status)
-    search = actions.add_parser("search", help="find hypothesis and research nodes")
+    search = actions.add_parser("search", help="find hypotheses, research and linked trees")
     search.add_argument("path", type=Path, help="existing tree JSON file")
     search.add_argument("--type", dest="node_type", choices=get_args(SearchType))
     search.add_argument("--status", help="exact, case-sensitive node status")
+    search.add_argument("--rechecks", metavar="ID", help="find branches rechecking this node")
     scope = search.add_mutually_exclusive_group()
     scope.add_argument("--children-of", metavar="ID", help="search direct children")
     scope.add_argument("--descendants-of", metavar="ID", help="search descendants at all depths")
@@ -191,6 +234,9 @@ def register_tree_commands(tree: argparse.ArgumentParser) -> None:
     details = actions.add_parser("details", help="show one complete node as JSON")
     details.add_argument("path", type=Path)
     details.add_argument("node_id", metavar="NODE_ID")
+    details.add_argument(
+        "--source", action="store_true", help="read the linked tree's current Core"
+    )
     details.set_defaults(func=cli_tree_details)
     ancestors = actions.add_parser(
         "ancestors", help="list ancestors from immediate parent to core"
@@ -202,18 +248,7 @@ def register_tree_commands(tree: argparse.ArgumentParser) -> None:
     )
     ancestors.set_defaults(func=cli_tree_ancestors)
     add_hypothesis = actions.add_parser("add-hypothesis", help="add a hypothesis to a saved tree")
-    add_hypothesis.add_argument("path", type=Path, help="existing tree JSON file")
-    add_hypothesis.add_argument("node_id", metavar="NODE_ID")
-    parent = add_hypothesis.add_mutually_exclusive_group(required=True)
-    parent.add_argument("--parent", metavar="ID", default=argparse.SUPPRESS)
-    parent.add_argument(
-        "--core",
-        dest="parent",
-        action="store_const",
-        const=None,
-        default=argparse.SUPPRESS,
-        help="attach directly to the tree's core",
-    )
+    _branch_arguments(add_hypothesis)
     add_hypothesis.add_argument("--hypothesis", required=True)
     add_hypothesis.add_argument(
         "--constraint",
@@ -230,6 +265,24 @@ def register_tree_commands(tree: argparse.ArgumentParser) -> None:
     add_research.add_argument("--parent", metavar="ID", required=True, help="parent hypothesis ID")
     add_research.add_argument("--question", required=True)
     add_research.set_defaults(func=cli_add_research)
+
+    add_tree = actions.add_parser("add-tree", help="link an independent inquiry tree")
+    _branch_arguments(add_tree)
+    add_tree.add_argument("--source", type=Path, required=True, help="source tree JSON file")
+    add_tree.set_defaults(func=cli_add_tree)
+
+    adopt_tree = actions.add_parser("adopt-tree", help="adopt the findings of a linked tree")
+    adopt_tree.add_argument("path", type=Path)
+    adopt_tree.add_argument("node_id", metavar="NODE_ID")
+    adopt_tree.add_argument("--reason", required=True, help="why the findings apply here")
+    adopt_tree.set_defaults(func=cli_adopt_tree)
+
+    recheck = actions.add_parser("add-recheck", help="record the conclusion a branch will recheck")
+    recheck.add_argument("path", type=Path)
+    recheck.add_argument("node_id", metavar="REVIEWER_ID")
+    recheck.add_argument("target_id", metavar="TARGET_ID")
+    recheck.add_argument("--finding", metavar="ID", help="target finding for a linked tree")
+    recheck.set_defaults(func=cli_add_recheck)
 
     update = actions.add_parser("update", help="update one saved node")
     update.add_argument("path", type=Path, help="existing tree JSON file")

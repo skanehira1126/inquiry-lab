@@ -7,7 +7,7 @@
 inquiry-labは、分析の進行を支援するCodexプラグインと、分析の問い・試行結果・統合レポートを
 記録するワークスペースのテンプレートを展開するPython CLI。
 分析にはPython、SQL、Notebookなど任意の実行手段を使える。
-コマンドは `inquiry-lab init`、`inquiry-lab run new`、`inquiry-lab history record`、`inquiry-lab history render`、`inquiry-lab data inspect`、`inquiry-lab data values`、`inquiry-lab json inspect`、`inquiry-lab state start / show / update / finish`、`inquiry-lab tree init / status / add-hypothesis / add-research / update / search / details / ancestors`。
+コマンドは `inquiry-lab init`、`inquiry-lab run new`、`inquiry-lab history record`、`inquiry-lab history render`、`inquiry-lab data inspect`、`inquiry-lab data values`、`inquiry-lab json inspect`、`inquiry-lab state start / show / update / finish`、`inquiry-lab tree init / status / add-hypothesis / add-research / add-tree / adopt-tree / add-recheck / update / search / details / ancestors`。
 利用方法と生成物の構成は [README.md](README.md) を参照する。
 
 現行CLIはテンプレート展開、runの自動採番、試行・判断のJSON記録、作業履歴のMarkdown出力、共有treeの保存・担当仮説の復元を扱う。分析の実行、結果の採用・完了の判定、履歴sequenceの自動採番は管理しない。
@@ -51,8 +51,9 @@ CLIによる学習・探索の自動実行は未実装。
   CLI は利用者が明示的に導入する。Codex の SessionStart hook はプラグインと PATH 上の CLI の版を比較する。
 - `src/inquiry_lab/cli.py`：引数解析とCLIハンドラー。
   `argparse` の `set_defaults(func=...)` で登録し、`func(**args)` で呼び出す構成を保つ。
-- `src/inquiry_lab/tree_map/cli.py`：既存 tree JSON の単一ノード追加・更新。filelock で CLI 間の読み込みから保存までを直列化し、操作に成功した場合に保存する。テストは `tests/test_tree_cli.py`。
-  読み取り専用の search・details・ancestors は仮説と調査の検索、1件の詳細、親から Core までの背景を表示する。検索範囲・出力のテストは `tests/test_tree_search.py`。
+- `src/inquiry_lab/tree_map/cli.py`：tree JSON のノード追加・更新と再検証参照の登録。filelock で CLI 間の読み込みから保存までを直列化し、候補版と再検証参照を同じ書き込みで保存する。テストは `tests/test_tree_cli.py`。
+  TreeNode は独立分析を指す葉。最初の再検証または採用で出典 Core の知見を固定する。仮説の result を再検証する場合も当時の本文を保存する。テストは `tests/test_linked_trees.py`。
+  search・details・ancestors は親の木を読み、`details --source` は出典の現在の Core を読む。検索範囲・出力のテストは `tests/test_tree_search.py`。
 - `src/inquiry_lab/history.py`：履歴JSONの検査・保存と、短い `作業履歴.md`・各ループの詳細 `history/NNNNNN.md` の生成。
 - `src/inquiry_lab/data.py`：単一ファイルの基本確認と値の全件集計。PyArrowでParquetを読み、CSV/TSVの文字列を保持する。
   `plugins/inquiry-lab/skills/eda/references/data-inspection.md` に結果の読み方と範囲を集約する。
@@ -62,7 +63,7 @@ CLIによる学習・探索の自動実行は未実装。
   テストは `tests/test_json_inspection.py`。
 - `src/inquiry_lab/json_parsing.py`：JSON inspection と作業者 state の入力で重複・ドット付きキーを拒否。
 - `src/inquiry_lab/state.py`：作業者ごとの明示したファイルに共有treeの参照先と担当仮説IDを保存する。
-  showは最新のtreeからCoreの目的、担当仮説と直下の調査を返す。updateは同じtree内の既存仮説に切り替え、finishは指定したstateを削除する。
+  showは最新のtreeからCoreの目的、担当仮説とその再検証参照、直下の調査・TreeNodeを返す。updateは同じtree内の既存仮説に切り替え、finishは指定したstateを削除する。
   `plugins/inquiry-lab/skills/analyze/references/tree.md`が着手・再開・終了の正本。テストは`tests/test_state.py`。
 - `src/inquiry_lab/workspace.py`：テンプレート読込と展開。
   テンプレートは `importlib.resources` から読み、インストール先や実行時のcwdに依存させない。

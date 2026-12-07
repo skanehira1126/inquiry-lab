@@ -9,7 +9,7 @@
 
 CLIは `init` で分析先と最初のrun、`run new` で追加runのテンプレートを展開し、
 `history` で作業履歴の記録とMarkdown出力を行います。
-`tree` は共有する仮説・調査を保存し、`state` は作業者ごとの担当仮説を管理します。
+`tree` は仮説・調査、前提に使った独立分析とその結論の再検証を記録し、`state` は作業者ごとの担当仮説を管理します。
 `data inspect / values` はCSV・TSV・Parquetの基本確認を行い、EDAで読む範囲・欠損・表示の省略を揃えます。
 `json inspect` はJSONの指定階層の直下を表示し、設定や分析結果を確認します。
 Python APIの `visualize` は、固定した見た目で分析用の図を描画・保存します。
@@ -371,6 +371,7 @@ inquiry-lab state show agents/A/state.json
 ```
 
 `show` は最新の tree から Core の目的、担当仮説と直下の全調査の結果・参照先を返します。
+担当仮説が再検証している結論や、直下に登録した独立分析もここで確認できます。
 担当を同じ tree 内の別の仮説に切り替えるときは `state update STATE --hypothesis ID`、
 結果を記録して終了するときは `state finish STATE` を使います。中断時は state を残して再開に使えます。
 保存形式と各操作の例は[作業者の現在地と共有 tree](plugins/inquiry-lab/skills/analyze/references/tree.md)にあります。
@@ -388,8 +389,8 @@ inquiry-lab state show agents/A/state.json
 ## Pythonで仮説と調査の木を作る
 
 `InquiryTree` は、分析の目的を表す Core を根にして、仮説と調査をメモリ上で管理します。
-ノードには木の中で一意のIDを付け、親を先に登録します。Core の子には仮説、
-仮説の子には仮説と調査を置けます。調査は葉になります。
+ノードには木の中で一意のIDを付け、親を先に登録します。Core の子には仮説と独立分析を、
+仮説の子には仮説・調査・独立分析を置けます。調査と独立分析は親の木では葉になります。
 
 ```python
 import inquiry_lab as il
@@ -412,6 +413,22 @@ tree.dump("tree.json")
 `question` への回答を `result` に、run や図表の参照先を `references` に置きます。
 Core の `evidence_items` には知見 `finding` と根拠の `node_ids` を組にして残せます。
 担当者は着手時に `state start` で自分の現在地を保存します。
+
+### 独立した分析を前提に使う
+
+親の問いへの説明候補は `HypothesisNode` に置きます。それ自体の問いに結論と適用条件を返せる分析は、別の Tree の Core に目的を置き、親に `TreeNode` を登録します。委譲してこれから調べる Tree にも、過去に完了した Tree にも同じ操作を使えます。
+
+たとえば出典の知見 `F1` を使う前に、7月のシステム更新後にも当てはまるかを確かめます。
+
+```bash
+inquiry-lab tree add-tree tree.json T1 --core --source definitions.json
+inquiry-lab tree add-hypothesis tree.json H-check --core --hypothesis '更新後も売上の集計定義は一致する'
+inquiry-lab tree add-recheck tree.json H-check T1 --finding F1
+inquiry-lab tree adopt-tree tree.json T1 --reason '照合した2店舗の4〜6月分に使う'
+```
+
+最初の再検証または採用で、出典の Core の目的・状態・知見一覧を親に保存します。後で出典が変わっても、親が採用するのは検証した版です。更新版には新しい兄弟ノードを登録します。`details tree.json T1` で親に保存した内容を、`--source` を付けて出典の現在の Core を読めます。
+委譲・再検証の記録例と Python での操作を参照できます。[共有 tree の手順](plugins/inquiry-lab/skills/analyze/references/tree.md#独立した分析の採用と再検証)・[Python API](plugins/inquiry-lab/skills/inquiry-lab-api/references/tree.md)
 
 ### CLIで仮説と調査を追加する
 
@@ -445,8 +462,9 @@ Core は ID を省略します。Hypothesis と Research は `--result` を省�
 
 ### CLIでノードを探して背景を読む
 
-`tree search` は既存の tree JSON から仮説・調査を探し、ID、種別、状態、親 ID、本文を1ノード1行で表示します。
-`--type hypothesis|research` と `--status` は任意です。状態名は大文字・小文字を区別し、種別を指定した場合はその種別で使える状態から選びます。
+`tree search` は既存の tree JSON から仮説・調査・独立分析を探し、ID、種別、状態、親 ID、本文を1ノード1行で表示します。
+`--type hypothesis|research|tree` と `--status` は任意です。状態名は大文字・小文字を区別し、種別を指定した場合はその種別で使える状態から選びます。
+TreeNode の状態は登録時の `linked`、検証する候補版を保存した `candidate`、採用理由を記録した `adopted` です。`--rechecks T1` で、そのノードの結論を問い直した枝を検索できます。
 
 ```bash
 inquiry-lab tree search tree.json --type research --status Blocked

@@ -1,15 +1,21 @@
+from pathlib import Path
+from typing import ClassVar
 from typing import Literal
 from typing import Required
+from typing import Self
 from typing import TypedDict
 
 from pydantic import BaseModel
 from pydantic import ConfigDict
 from pydantic import Field
+from pydantic import computed_field
+from pydantic import model_validator
 
 
 CoreStatus = Literal["in_progress", "completed", "stopped", "blocked"]
 HypothesisStatus = Literal["Todo", "Active", "Fixed", "Pruned", "Pending"]
 ResearchStatus = Literal["Todo", "Active", "Running", "Done", "Blocked"]
+TreeStatus = Literal["linked", "candidate", "adopted"]
 
 
 class Evidence(TypedDict):
@@ -25,6 +31,7 @@ class CoreChanges(TypedDict, total=False):
 
 
 class CoreNode(BaseModel):
+    node_type: ClassVar[str] = "core"
     id: str = Field(..., description="Core ID")
     goal: str = Field(..., description="分析の目的")
     evidence_items: list[Evidence] = Field(
@@ -78,6 +85,12 @@ class TreeHypothesisChange(HypothesisChanges):
     id: Required[str]
 
 
+class Recheck(BaseModel, frozen=True):
+    target_id: str
+    finding_id: str | None = None
+    conclusion: str = Field(pattern=r"\S")
+
+
 class HypothesisNode(BaseModel):
     """
     Statusについて
@@ -87,6 +100,7 @@ class HypothesisNode(BaseModel):
     - Pruned: 追わない枝
     """
 
+    node_type: ClassVar[str] = "hypothesis"
     id: str = Field(..., description="仮説のNode ID")
     parent: str = Field(..., description="親のNode ID")
     hypothesis: str = Field(..., description="このNodeが担当する仮説")
@@ -95,6 +109,7 @@ class HypothesisNode(BaseModel):
     )
     result: str | None = Field(None, description="仮説に対する結論")
     status: HypothesisStatus = Field("Todo", description="このNodeの状態")
+    rechecks: tuple[Recheck, ...] = Field(default=(), exclude_if=lambda links: not links)
     model_config = ConfigDict(validate_assignment=True)
 
     def update(self, content: HypothesisChanges):
@@ -122,6 +137,7 @@ class TreeResearchChange(ResearchChanges):
 
 
 class ResearchNode(BaseModel):
+    node_type: ClassVar[str] = "research"
     id: str = Field(..., description="調査Node ID")
     parent: str = Field(..., description="この調査Nodeを生成した仮説NodeのID")
     question: str = Field(..., description="この調査Nodeの問")
@@ -158,3 +174,70 @@ class ResearchNode(BaseModel):
 
     def delete_references(self, reference_ids: list[str]):
         self.references = [ref for ref in self.references if ref["id"] not in reference_ids]
+
+
+class Finding(BaseModel, frozen=True):
+    id: str
+    finding: str
+
+
+class CoreSnapshot(BaseModel, frozen=True):
+    goal: str
+    status: CoreStatus
+    evidence_items: tuple[Finding, ...]
+
+    @classmethod
+    def from_core(cls, core: CoreNode) -> Self:
+        return cls(
+            goal=core.goal,
+            status=core.status,
+            evidence_items=tuple(
+                Finding(id=item["id"], finding=item["finding"]) for item in core.evidence_items
+            ),
+        )
+
+    @model_validator(mode="after")
+    def unique_finding_ids(self) -> Self:
+        if len({item.id for item in self.evidence_items}) != len(self.evidence_items):
+            raise ValueError("Core contains duplicate finding IDs")
+        return self
+
+    def finding_text(self, finding_id: str) -> str:
+        for item in self.evidence_items:
+            if item.id == finding_id:
+                return item.finding
+        raise ValueError(f"Finding {finding_id!r} does not exist in the referenced Core")
+
+
+class TreeNode(BaseModel, frozen=True):
+    """An independent analysis used as a leaf in the parent tree."""
+
+    node_type: ClassVar[str] = "tree"
+    id: str
+    parent: str
+    source_path: Path
+    source_core_id: str
+    goal: str
+    snapshot: CoreSnapshot | None = None
+    adoption_reason: str | None = None
+    rechecks: tuple[Recheck, ...] = Field(default=(), exclude_if=lambda links: not links)
+
+    @model_validator(mode="after")
+    def validate_adoption(self) -> Self:
+        if self.adoption_reason is not None and (
+            self.snapshot is None or not self.adoption_reason.strip()
+        ):
+            raise ValueError("An adopted tree needs a snapshot and a nonempty reason")
+        return self
+
+    @computed_field
+    @property
+    def status(self) -> TreeStatus:
+        if self.adoption_reason is not None:
+            return "adopted"
+        if self.snapshot is not None:
+            return "candidate"
+        return "linked"
+
+
+BasicNodes = HypothesisNode | ResearchNode | TreeNode

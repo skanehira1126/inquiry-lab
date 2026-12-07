@@ -56,6 +56,7 @@ Pythonで図を作るコードを書くときは、[inquiry-lab-api](../inquiry-
 
 計画を実行に移す前に、[分析先と履歴の共通手順](references/history-recording.md)に従い、
 依頼・run・履歴・treeを準備する。子に作業を任せるときは、[委任の単位](references/tree.md#委任の単位)に沿って、参照する枝と担当範囲を伝える。
+独立して答えを返せる問いや、以前の分析で得た前提を使うときは、[TreeNode の採用と再検証](references/tree.md#独立した分析の採用と再検証)に従う。
 [成果物の共通方針](references/deliverables.md)と
 選んだSkillの出力手順で、レポートの保存先と構成を揃える。
 
