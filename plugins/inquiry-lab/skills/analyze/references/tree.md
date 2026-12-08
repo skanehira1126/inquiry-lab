@@ -13,10 +13,10 @@ inquiry-lab tree add-research tree.json R1 --parent H1 --question '冬と春の�
 
 仮説や調査を任せる親は、担当ノードを登録してから、共有 tree の絶対パス、担当仮説 ID、依頼文書、割当 run の場所を子に渡す。調査を任せるときは、その調査 ID も渡す。
 
-- **調査を任せる。** たとえば `H1` の調査 `R1` を任された子は、割当 run に比較の詳細を残し、`R1` に状態・結果・run への参照を記す。仮説の担当者が各調査の結果を照合し、`H1` の結論と状態を更新する。
+- **調査を任せる。** 子は割当 run に詳細を残し、担当する調査に状態・結果・run への参照を記す。仮説の担当者が各調査を照合し、仮説の結論と状態を更新する。
 - **仮説ごと任せる。** 子はその仮説の直下の調査を進め、結果をまとめて仮説の結論と状態まで更新する。独立した仮説は並行して別の子に任せられる。
 - **独立した分析を任せる。** 子に問い、利用条件、子の分析先と tree を渡す。子が自分の Core・run・履歴・レポートを管理し、結論と適用条件を Core の知見に記す。親は [TreeNode の採用と再検証](#独立した分析の採用と再検証) に従って、自分の分析で使う範囲を決める。
-- **実装や検証を頼む。** 親は作業に必要な条件を伝え、関連する枝があれば tree の絶対パスと仮説 ID を添える。たとえば分析先が `/work/demand` なら、集計コードを頼まれた子は `inquiry-lab tree status /work/demand/tree.json H1` で「同じ店舗群で比較する」という条件を確認し、コードとテスト結果を依頼元に返す。
+- **実装や検証を頼む。** 親は作業に必要な条件を渡し、関連する枝があれば tree の絶対パスと仮説 ID を添える。子はその条件で作成・検証した成果物を返す。
 
 単独で進める場合は、自分で調査と仮説の両方を更新する。
 
@@ -59,6 +59,9 @@ inquiry-lab tree update tree.json core --add-evidence comparison '4〜6月の売
 
 ## 着手と再開
 
+全体進行担当は、再開時や compaction 後に `tree details TREE CORE_ID` で Core の知見と状態を読む。`tree search TREE --type hypothesis` で仮説を、`tree search TREE --type tree` で Core 直下を含む独立分析の参照と採用状況を確認する。
+どちらの検索も `Pruned` の枝を除く。見送った枝を再検討するときは `--include-pruned-branch` を付ける。
+
 仮説・調査の担当者は着手時に自分の保存先を決め、`state start` で担当を記録する。並行する作業者には別々のパスを使う。
 以下は分析先から実行する例。再開や引き継ぎに使えるよう、コマンドが返す state の絶対パスを依頼や作業記録に残す。
 
@@ -67,20 +70,8 @@ inquiry-lab state start agents/A/state.json --tree tree.json --hypothesis H1
 inquiry-lab state show agents/A/state.json
 ```
 
-state の中身は共有 tree の参照先と担当仮説 ID の2項目。調査を分担する作業者も同じ仮説 ID を使い、自分の調査 ID は依頼で確認する。
-
-```json
-{
-  "tree_path": "../../tree.json",
-  "hypothesis_id": "H1"
-}
-```
-
-`start` は指定した tree に仮説が存在することを検証し、親ディレクトリと新しい state を作る。
-既存の保存先を指定するとエラーになる。保存時の相対参照は state ファイルの親ディレクトリを基準とする。
-再開時や compaction 後、現在地が必要になったら `state show STATE` を実行する。全体進行担当は
-`tree details TREE CORE_ID` で全体状態を、`tree search TREE --type hypothesis` で各仮説の状態を確認できる。
-検索は `Pruned` の仮説とその子孫を除く。見送った枝を再検討するときは `--include-pruned-branch` を付ける。
+state は共有 tree の参照先と担当仮説 ID を持つ。調査の担当者は自分の調査 ID を依頼で確認する。
+`start` は仮説の存在を検証し、新しい保存先に state を作る。`--tree` に渡す相対パスは実行ディレクトリ基準で、state に保存した相対参照はそのファイルの親ディレクトリから解決する。担当者は再開時や compaction 後に `state show STATE` を実行する。
 
 `show` は最新の tree を読み、tree の絶対パス、Core の ID と目的、担当仮説の全項目、直下の全調査を JSON で返す。
 担当仮説からの再検証参照は `hypothesis.rechecks`、直下で参照する独立分析は `tree_nodes` に現れる。該当がある項目だけを追加する。
@@ -110,4 +101,4 @@ inquiry-lab state update agents/A/state.json --hypothesis H2
 inquiry-lab state finish agents/A/state.json
 ```
 
-`finish` は指定した作業者の state ファイルを削除する。全体進行担当は各枝の結論と根拠を照合し、Core の知見と全体状態、共有履歴、統合レポートを更新する。
+`finish` は指定した作業者の state ファイルを削除する。全体進行担当は各枝の結論と根拠を照合し、自分の分析先の Core と共有履歴を更新する。

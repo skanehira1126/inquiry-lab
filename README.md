@@ -163,8 +163,6 @@ MLflowやローカルに保存した結果は原本を参照し、判断に必�
 最終レポートは、知見を伝えるとともに、結論から主要な判断・証拠・評価の前提まで辿れるようにします。
 [チューニング用の雛形](plugins/inquiry-lab/skills/parameter-tuning/assets/report.md)で、結論をレビューする読み順を確認できます。
 
-チューニングのレポートは「結論」「モデルの性能と診断」「調整方針と検証」「適用範囲と残る課題」
-「参考」の5章を使います。調整ごとに、観測・意図・比較結果・判断をつなぎ、小見出しは案件に合わせます。
 共通Skillは分析先の準備、試行と判断の記録、再開、総評を担当します。
 [共通手順](plugins/inquiry-lab/skills/analyze/references/history-recording.md)に分析先・runの準備、記録の担当、履歴JSONの項目とCLI操作をまとめています。
 [チューニング・EDAの履歴記入例](docs/examples/analysis-deliverables.md)では、各試行の記録内容を確認できます。
@@ -174,7 +172,7 @@ train・valid・pretest・testの役割、利用できる区分の選択、AVと
 testは最終ホールドアウトで、必要な場合に開発開始前に確保します。4分割は必須ではありません。
 個別の比較・診断の完了条件は専門Skillが定め、全体の進行担当が継続・終了を判断します。
 調査や仮説を[委任](plugins/inquiry-lab/skills/analyze/references/tree.md#委任の単位)された子は、共有 tree の担当ノードに結果を記し、割当 run に根拠を残します。
-実装を手伝う子も、関連する枝から比較条件を確認できます。Core・共有履歴・`output.md` は全体進行担当が更新します。
+実装を手伝う子も、関連する枝から比較条件を確認できます。独立した分析を任された子は自分の分析先の全体進行担当として、結論と適用条件を自分の Core に残します。
 単独実行の出力先は各Skillの指定に従います。
 
 モデルのパラメータを調整する案件では、modelingが[チューニングSkill](plugins/inquiry-lab/skills/parameter-tuning/SKILL.md)を読みます。
@@ -204,7 +202,7 @@ testは最終ホールドアウトで、必要な場合に開発開始前に確�
 「今回は今月と先月の問い合わせ率を比較して、どこまで差が読み取れるか教えて」と範囲を絞れば、その一回の観察と残る問いを返します。
 
 観察ごとの結果・読み取り・限界・再現情報は[観察の雛形](plugins/inquiry-lab/skills/eda/assets/result.md)に沿って `runs/<番号>/result.md` に残します。CLIの `init` と `run new` で `--template eda` を指定すると、この雛形を展開できます。
-探索全体を依頼した場合は、[統合レポート](plugins/inquiry-lab/skills/eda/assets/report.md)から問いへの答えと各観察の根拠を辿れます。全体進行担当は `output.md` にまとめ、探索を仮説単位で任された担当は統合結果を割当runで返します。[依頼と返却の契約](plugins/inquiry-lab/skills/eda/references/request.md)
+探索全体を依頼した場合は、[統合レポート](plugins/inquiry-lab/skills/eda/assets/report.md)から問いへの答えと各観察の根拠を辿れます。独立した分析先では `output.md` にまとめ、共有 tree の仮説として任された探索は割当runで返します。[依頼と返却の契約](plugins/inquiry-lab/skills/eda/references/request.md)
 
 ## CLIの導入と実行
 

@@ -104,8 +104,7 @@ CLIによる学習・探索の自動実行は未実装。
   更新後は旧モデルと同じ対象で予測差と誤りの変化を確認し、全体指標に表れない違いも評価する。
   `assets/report.md`の3章でrun結果を返し、直接実行でも`output.md`は更新しない。
 - `plugins/inquiry-lab/skills/eda/SKILL.md`：データの構造と関心から観察を組み立て、結果に応じて継続・方向転換・停止を判断する。依頼・tree・履歴にはanalyzeの共通手順を使う。
-  `references/request.md` が、指定された観察と探索全体を引き受ける際の依頼・返却の契約。各観察は `assets/result.md` でrunに記録する。
-  探索全体の知見は `assets/report.md` で統合する。全体進行担当の統合先は `output.md`、探索全体を委任された担当の返却先は割当run。
+  [依頼と返却の契約](plugins/inquiry-lab/skills/eda/references/request.md)で、観察の範囲と担当するtreeに応じて返却先を決める。各観察には `assets/result.md`、探索全体の統合には `assets/report.md` を使う。
   データの構造に応じた見方はEDAの参照に加える。実例から用途固有の問い・判断・成果物を説明できる場合は、[専門Skillを追加する基準](plugins/inquiry-lab/maintenance/policy.md#スキルを追加する基準)に従う。
 - `plugins/inquiry-lab/skills/parameter-tuning/SKILL.md`：設定の探索・比較と、依頼された評価の完了条件。
 - `plugins/inquiry-lab/skills/feature-design/SKILL.md`：経験的な仮説や診断から特徴量の削減・追加・変換を考え、再学習で比較する手順と終了条件。
@@ -114,7 +113,7 @@ CLIによる学習・探索の自動実行は未実装。
   新しい用途のテストを追加するときは、このSkillの `references/` に文書を置き、`SKILL.md` に選択条件を加える。
 - `plugins/inquiry-lab/skills/error-analysis/SKILL.md`：計画した範囲の誤差を一括診断し、報告して終了する手順。
   `references/diagnostics.md`で変更前後の誤りを比較し、弱点の改善と新たな苦手領域・悪化を確認する。
-  各Skillはanalyzeの共通記録を使い、委任時は[委任の単位](plugins/inquiry-lab/skills/analyze/references/tree.md#委任の単位)に応じて担当ノードを更新してrunを返す。Core・共有履歴・統合レポートは全体進行担当が更新する。
+  各Skillはanalyzeの共通記録を使い、担当するtreeと記録の分担は[委任の単位](plugins/inquiry-lab/skills/analyze/references/tree.md#委任の単位)に従う。
   テーマ追加では独立したSkill・雛形と、担当する入口の参照を更新する。
 - `pyproject.toml`：Python 3.12以降、Flitによる配布、pytestとRuffによる検証を定義する。
   基本の実行時依存はParquet対応のPyArrow。可視化用extraはmatplotlib・NumPy・Polars・scikit-learn。

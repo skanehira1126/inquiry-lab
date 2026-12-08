@@ -16,7 +16,7 @@ description: "inquiry-lab の modeling とモデル系専門 Skill の手順・�
 比較手順を変えるときは、基準モデルと候補、固定する評価対象・指標、変更点を特定し、どの結果なら採用・現行維持・保留を選ぶかを手順と出力で揃える。
 データ区分の役割と test 評価・再評価の判断は[データ利用方針](../../../plugins/inquiry-lab/skills/modeling/references/data-usage.md)を参照し、共通方針の変更はその文書に反映する。
 
-委任・再開を変えるときは[モデルの引き継ぎ手順](../../../plugins/inquiry-lab/skills/modeling/references/tree.md)を確認する。作業者の state は担当仮説を指し、比較結果と参照先は共有 tree と割当 run に残る。専門 Skill が結果を返した後、全体進行担当が Core・履歴・統合レポートに判断を反映できるかを確かめる。
+委任・再開を変えるときは[モデルの引き継ぎ手順](../../../plugins/inquiry-lab/skills/modeling/references/tree.md)に沿って、担当ごとの記録から採用中のモデル、比較条件、採否の根拠を復元できるかを確かめる。
 
 ## 手順とレポートを照合する
 
