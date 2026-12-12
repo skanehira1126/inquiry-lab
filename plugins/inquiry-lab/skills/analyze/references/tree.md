@@ -59,46 +59,55 @@ inquiry-lab tree update tree.json core --add-evidence comparison '4〜6月の売
 
 ## 着手と再開
 
-全体進行担当は、再開時や compaction 後に `tree details TREE CORE_ID` で Core の知見と状態を読む。`tree search TREE --type hypothesis` で仮説を、`tree search TREE --type tree` で Core 直下を含む独立分析の参照と採用状況を確認する。
-どちらの検索も `Pruned` の枝を除く。見送った枝を再検討するときは `--include-pruned-branch` を付ける。
+### 担当を記録する
 
-仮説・調査の担当者は着手時に自分の保存先を決め、`state start` で担当を記録する。並行する作業者には別々のパスを使う。
-以下は分析先から実行する例。再開や引き継ぎに使えるよう、コマンドが返す state の絶対パスを依頼や作業記録に残す。
+全体進行担当は `--core`、仮説の担当者は `--hypothesis ID`、一つの調査を任された子は `--hypothesis ID --research 調査ID` を使う。調査は指定した仮説の直下に限る。単独で全体を進める場合は `--core` で全体を見渡せる。
+
+Codex ではセッションの作業ディレクトリを基準に、親は `.inquiry-lab/<セッションID>.json`、子は `.inquiry-lab/<子のスレッドID>.json` に自分の state を作る。分析先が別なら `--tree` に絶対パスを渡す。以下は作業ディレクトリが分析先の場合。
 
 ```bash
-inquiry-lab state start agents/A/state.json --tree tree.json --hypothesis H1
-inquiry-lab state show agents/A/state.json
+# 全体進行担当が自分のセッションで実行
+inquiry-lab state start ".inquiry-lab/${CODEX_SESSION_ID:?}.json" --tree tree.json --core
+
+# R1 を任された子が自分のスレッドで実行
+inquiry-lab state start ".inquiry-lab/${CODEX_THREAD_ID:?}.json" --tree tree.json --hypothesis H1 --research R1
 ```
 
-state は共有 tree の参照先と担当仮説 ID を持つ。調査の担当者は自分の調査 ID を依頼で確認する。
-`start` は仮説の存在を検証し、新しい保存先に state を作る。`--tree` に渡す相対パスは実行ディレクトリ基準で、state に保存した相対参照はそのファイルの親ディレクトリから解決する。担当者は再開時や compaction 後に `state show STATE` を実行する。
+仮説ごと任された子は `--research` を省く。独立した分析を任された子は自分のスレッドIDと自分の tree で `--core` を使う。実装だけの依頼では登録しない。
+`start` の返す絶対パスを依頼や作業記録に残す。既存の担当を再開するときは `start` を繰り返さず、`state show STATE` で tree と担当を照合する。
 
-`show` は最新の tree を読み、tree の絶対パス、Core の ID と目的、担当仮説の全項目、直下の全調査を JSON で返す。
-担当仮説からの再検証参照は `hypothesis.rechecks`、直下で参照する独立分析は `tree_nodes` に現れる。該当がある項目だけを追加する。
-調査の問い・状態・結果・参照先は全文を表示する。調査がなければ空配列、未回答の結果は `null`。
-仮説 ID が分かっているときは `tree status TREE ID` からも同じ内容を取得できる。
-担当を再開するときは `tree ancestors TREE HYPOTHESIS_ID --json` で親仮説の状態・制約と Core の状態を照合し、次の調査に進むか判断する。
+IDが取得できない場合、指定場所に書き込めない場合や hook を使わない場合は、作業者ごとに別の保存先（例 `agents/A/state.json`）を選び、以下の復元と返却の確認を手動で行う。
+`--tree` の相対パスは実行ディレクトリ基準、state に保存された相対パスは state の親ディレクトリ基準で解決する。
+
+### 再開時に実行状況を照合する
+
+再開・compaction 後は `state show STATE` を読む。親の SessionStart hook は `resume`・`compact` で登録済みの担当、実行中・停止中の調査ID（状態ごとに最大10件と残数）、tree と同じ場所にある履歴の最新ファイル名を補足する。子の再開時や、hook の出力がない場合も次の確認を行う。
+
+- **全体進行担当**は Core の状態・知見を読み、`tree search TREE --type hypothesis` と `tree search TREE --type tree` で仮説と独立分析の採用状況を確認する。state がなければ `tree details TREE CORE_ID` で Core を読む。
+- **仮説・調査の担当者**は担当仮説（再検証は `hypothesis.rechecks`）、直下の調査と独立分析（`tree_nodes`）、指定した調査ID（`research_id`）を照合する。仮説単位の表示は `tree status TREE HYPOTHESIS_ID` からも得られる。`tree ancestors TREE HYPOTHESIS_ID --json` で親の状態と制約を確認する。
+- **実行状況**は以下で確認する。仮説の担当者は `--descendants-of H1` などで配下に絞り、一件の調査の担当者は `state show` の該当調査だけを見る。通常の検索では見送った枝は隠れるが、そこに処理が残る場合もある。
+
+```bash
+inquiry-lab tree search tree.json --type research --status Running --include-pruned-branch --json
+inquiry-lab tree search tree.json --type research --status Blocked --include-pruned-branch --json
+```
+
+再投入の前に、調査の `references` から実行ID・ログ・出力を辿り、現在も稼働中か、終了済みか、停止理由が解消したかを確かめる。見送った枝は再開の要否を別途判断する。全体進行担当は[各runと共有履歴を照合する](history-recording.md#共有treeで任せた試行の記録)。
 
 ## 調査を進める
 
-調査の停止理由は該当する調査の結果に記し、仮説全体を保留するかは仮説の担当者が判断する。
-実行 ID・ログ・成果物を run に残し、調査の `references` に参照先を記す。実行中の調査は原本で稼働や出力を確認する。
+調査に着手したら `Active` にし、実行 ID・ログ・成果物を run に残す。実行を待つ場合は `Running` と進捗、完了時は `Done` と結果、進められない場合は `Blocked` と理由を記し、それぞれ run への参照を残す。仮説全体を保留するかは仮説の担当者が判断する。
 
 ```bash
 inquiry-lab tree update tree.json hypothesis H1 --status Active
+inquiry-lab tree update tree.json research R1 --status Active
 inquiry-lab tree update tree.json research R1 --status Blocked --result '春の実績は到着待ち' --add-reference winter runs/001/result.md
 ```
 
 ## 担当の切り替えと終了
 
-同じ作業者が別の枝を引き受けたら、同じ tree 内の既存の仮説を指定して担当を切り替える。
-指定に失敗した場合は元の担当が残る。作業を中断するときは state を残す。
-作業を終えたら結果と参照先を tree・run に記録してから、自分の state を削除する。
+同じ tree 内で担当を切り替えるときは `state update STATE --hypothesis H2` などで新しい担当範囲を指定する。`--research` を省くと以前の調査指定は解除される。指定に失敗したら元の担当が残る。中断時には state を残す。
 
-```bash
-inquiry-lab tree add-hypothesis tree.json H2 --core --hypothesis '欠品の翌日は誤差が大きい'
-inquiry-lab state update agents/A/state.json --hypothesis H2
-inquiry-lab state finish agents/A/state.json
-```
+共有 tree の子は、返却時に state の絶対パスを親に渡し、終了確認まで残す。SubagentStop hook は、指定した調査、または担当仮説の直下で着手した調査について、状態・結果・参照が不足していれば一度だけ記録の確認を求める。参照先の内容や結論の妥当性は担当者が確認する。未実施の結果は補わない。
 
-`finish` は指定した作業者の state ファイルを削除する。全体進行担当は各枝の結論と根拠を照合し、自分の分析先の Core と共有履歴を更新する。
+返却を受けた親は担当と記録を照合し、担当が完了した子の state だけを `inquiry-lab state finish STATE` で削除する。全体進行担当は自分の分析先の Core と共有履歴を更新する。自分の担当も終わったら、自分の state を同じ手順で削除する。

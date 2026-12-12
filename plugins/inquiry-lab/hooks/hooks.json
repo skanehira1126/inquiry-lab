@@ -9,6 +9,25 @@
             "command": "python3 -I -S \"${PLUGIN_ROOT}/hooks/check_cli_version.py\""
           }
         ]
+      },
+      {
+        "matcher": "^(resume|compact)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I -S \"${PLUGIN_ROOT}/hooks/analysis.py\""
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I -S \"${PLUGIN_ROOT}/hooks/analysis.py\""
+          }
+        ]
       }
     ]
   }

@@ -150,3 +150,30 @@ def test_failed_state_replace_preserves_assignment(tree, monkeypatch):
     monkeypatch.setattr(Path, "replace", fail_replace)
     assert main(["state", "update", str(state), "--hypothesis", "H2"]) == 1
     assert state.read_bytes() == original
+
+
+def test_switch_between_coordinator_hypothesis_and_research(tree, capsys):
+    state = tree.parent / "worker.json"
+    command = ["state", "start", str(state), "--tree", str(tree)]
+    with pytest.raises(SystemExit) as error:
+        main([*command, "--core", "--research", "R1"])
+    assert error.value.code == 2
+    assert not state.exists()
+    assert main([*command, "--core"]) == 0
+    capsys.readouterr()
+    assert main(["state", "show", str(state)]) == 0
+    view = json.loads(capsys.readouterr().out)
+    assert view["core"]["status"] == "in_progress" and "hypothesis" not in view
+
+    update = ["state", "update", str(state)]
+    assert main([*update, "--hypothesis", "H1", "--research", "R1"]) == 0
+    before = state.read_bytes()
+    assert main([*update, "--hypothesis", "H1", "--research", "R2"]) == 1
+    assert state.read_bytes() == before
+    capsys.readouterr()
+    assert main(["state", "show", str(state)]) == 0
+    assert json.loads(capsys.readouterr().out)["research_id"] == "R1"
+    assert main([*update, "--hypothesis", "H2"]) == 0
+    assert "research_id" not in json.loads(state.read_text())
+    assert main([*update, "--core"]) == 0
+    assert json.loads(state.read_text())["hypothesis_id"] is None

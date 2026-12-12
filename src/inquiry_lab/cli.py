@@ -15,6 +15,7 @@ from inquiry_lab.history import record_entry
 from inquiry_lab.history import render_history
 from inquiry_lab.json_inspection import JsonArgumentError
 from inquiry_lab.json_inspection import inspect_json
+from inquiry_lab.state import StateArgumentError
 from inquiry_lab.state import finish_state
 from inquiry_lab.state import show_state
 from inquiry_lab.state import start_state
@@ -46,16 +47,16 @@ def cli_history_render(workspace: Path) -> None:
     print(render_history(workspace))
 
 
-def cli_state_start(path: Path, tree: Path, hypothesis: str) -> None:
-    print(start_state(path, tree, hypothesis))
+def cli_state_start(path: Path, tree: Path, hypothesis: str | None, research: str | None) -> None:
+    print(start_state(path, tree, hypothesis, research))
 
 
 def cli_state_show(path: Path) -> None:
     print(json.dumps(show_state(path), ensure_ascii=False, indent=2))
 
 
-def cli_state_update(path: Path, hypothesis: str) -> None:
-    print(update_state(path, hypothesis))
+def cli_state_update(path: Path, hypothesis: str | None, research: str | None) -> None:
+    print(update_state(path, hypothesis, research))
 
 
 def cli_state_finish(path: Path) -> None:
@@ -90,6 +91,23 @@ def cli_data_values(
     )
 
 
+def _assignment_arguments(parser: argparse.ArgumentParser) -> None:
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument(
+        "--core",
+        dest="hypothesis",
+        action="store_const",
+        const=None,
+        help="coordinate the whole analysis",
+    )
+    target.add_argument("--hypothesis", metavar="ID")
+    parser.add_argument(
+        "--research",
+        metavar="ID",
+        help="limit the assignment to one direct investigation under --hypothesis",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="inquiry-lab", description="Prepare analysis workspaces and inspect data."
@@ -99,19 +117,19 @@ def build_parser() -> argparse.ArgumentParser:
     register_tree_commands(
         commands.add_parser("tree", help="inspect and edit a saved inquiry tree")
     )
-    state = commands.add_parser("state", help="manage a worker's current hypothesis")
+    state = commands.add_parser("state", help="manage a worker's current assignment")
     actions = state.add_subparsers(required=True)
-    start = actions.add_parser("start", help="create a worker state for an existing hypothesis")
+    start = actions.add_parser("start", help="create a worker state for an existing tree")
     start.add_argument("path", type=Path, metavar="STATE")
     start.add_argument("--tree", type=Path, required=True, metavar="TREE")
-    start.add_argument("--hypothesis", required=True, metavar="ID")
+    _assignment_arguments(start)
     start.set_defaults(func=cli_state_start)
-    show = actions.add_parser("show", help="show the assigned hypothesis and its latest research")
+    show = actions.add_parser("show", help="show the current assignment in the latest tree")
     show.add_argument("path", type=Path, metavar="STATE")
     show.set_defaults(func=cli_state_show)
-    update = actions.add_parser("update", help="switch to another hypothesis in the same tree")
+    update = actions.add_parser("update", help="change assignment within the same tree")
     update.add_argument("path", type=Path, metavar="STATE")
-    update.add_argument("--hypothesis", required=True, metavar="ID")
+    _assignment_arguments(update)
     update.set_defaults(func=cli_state_update)
     finish = actions.add_parser("finish", help="remove this worker's state file")
     finish.add_argument("path", type=Path, metavar="STATE")
@@ -189,6 +207,7 @@ def main(argv: list[str] | None = None) -> int:
     except (
         DataArgumentError,
         JsonArgumentError,
+        StateArgumentError,
         TreeArgumentError,
         InvalidSearchFilterError,
     ) as error:

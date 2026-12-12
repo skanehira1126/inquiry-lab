@@ -9,14 +9,34 @@ from pydantic import ConfigDict
 from pydantic import Field
 
 from inquiry_lab.json_parsing import parse_json
+from inquiry_lab.tree_map import InquiryTree
+from inquiry_lab.tree_map import ResearchNode
 from inquiry_lab.tree_map import load_tree
+
+
+class StateArgumentError(ValueError):
+    """Incompatible assignment options."""
 
 
 class WorkerState(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     tree_path: str = Field(min_length=1)
-    hypothesis_id: str
+    hypothesis_id: str | None
+    research_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    def check_assignment(self, tree: InquiryTree) -> None:
+        if self.research_id is not None and self.hypothesis_id is None:
+            raise StateArgumentError("--research requires --hypothesis")
+        if self.hypothesis_id is not None:
+            tree.get_hypothesis(self.hypothesis_id)
+        if self.research_id is not None:
+            node = tree.get(self.research_id)
+            if not isinstance(node, ResearchNode) or node.parent != self.hypothesis_id:
+                raise ValueError(
+                    f"Expected research {self.research_id!r} under hypothesis "
+                    f"{self.hypothesis_id!r}"
+                )
 
 
 def _state_path(path: Path) -> Path:
@@ -45,16 +65,20 @@ def _state_lock(path: Path) -> FileLock:
     return FileLock(path.with_name(f".{path.name}.lock"))
 
 
-def start_state(path: Path, tree_path: Path, hypothesis_id: str) -> Path:
+def start_state(
+    path: Path, tree_path: Path, hypothesis_id: str | None, research_id: str | None = None
+) -> Path:
     path = _state_path(path)
     tree_path = tree_path.resolve(strict=True)
-    load_tree(tree_path).get_hypothesis(hypothesis_id)
     try:
         reference = tree_path.relative_to(path.parent, walk_up=True)
     except ValueError:
         # Windows paths on separate drives need an absolute reference.
         reference = tree_path
-    assignment = WorkerState(tree_path=str(reference), hypothesis_id=hypothesis_id)
+    assignment = WorkerState(
+        tree_path=str(reference), hypothesis_id=hypothesis_id, research_id=research_id
+    )
+    assignment.check_assignment(load_tree(tree_path))
     path.parent.mkdir(parents=True, exist_ok=True)
     with _state_lock(path):
         if path.is_symlink() or path.exists():
@@ -67,15 +91,23 @@ def show_state(path: Path) -> dict:
     path = _state_path(path)
     assignment = _read_state(path)
     tree_path = (path.parent / assignment.tree_path).resolve(strict=True)
-    return load_tree(tree_path).status(tree_path, assignment.hypothesis_id)
+    tree = load_tree(tree_path)
+    assignment.check_assignment(tree)
+    if assignment.hypothesis_id is None:
+        return {"tree_path": str(tree_path), "core": tree.core.model_dump(mode="json")}
+    view = tree.status(tree_path, assignment.hypothesis_id)
+    if assignment.research_id is not None:
+        view["research_id"] = assignment.research_id
+    return view
 
 
-def update_state(path: Path, hypothesis_id: str) -> Path:
+def update_state(path: Path, hypothesis_id: str | None, research_id: str | None = None) -> Path:
     path = _state_path(path)
     with _state_lock(path):
         assignment = _read_state(path)
-        load_tree(path.parent / assignment.tree_path).get_hypothesis(hypothesis_id)
         assignment.hypothesis_id = hypothesis_id
+        assignment.research_id = research_id
+        assignment.check_assignment(load_tree(path.parent / assignment.tree_path))
         _write_state(path, assignment)
     return path
 

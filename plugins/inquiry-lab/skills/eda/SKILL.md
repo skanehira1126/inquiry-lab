@@ -25,6 +25,6 @@ description: "データの特徴や現象を理解する探索的データ分析
 
 - 一つのデータセットの一件の意味、値の分布や項目間・時点間の関連をまとめる依頼には[データセットの基本把握](../dataset-profile/SKILL.md)、直接測れない性質を表す規則の定義・検証には[代理指標の設計](../proxy-measure-design/SKILL.md)を使う。
 - 予測用途では値を読む前に[利用できるデータの範囲](references/prediction.md)を確認する。観察に応じて[表形式](references/tabular.md)、[イベントと反復観測](references/events.md)、[ローカルファイルの基本確認](references/data-inspection.md)、[Pythonでの作図](../inquiry-lab-api/SKILL.md)を参照する。
-- 各回の[観察結果](assets/result.md)はrunに残し、探索全体を任された場合は[統合レポート](assets/report.md)にまとめる。担当する tree に応じた着手・再開と返却先は[依頼と返却の契約](references/request.md)で確認する。
+- 各回の[観察結果](assets/result.md)と次の判断は、次の観察へ進む前か作業を区切る前にrunに残す。探索全体を任された場合は各runを根拠に[統合レポート](assets/report.md)を作る。担当するtreeに応じた記録と返却先は[依頼と返却の契約](references/request.md)で確認する。
 
 考え方の参考に [NISTのEDA概説](https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm) がある。

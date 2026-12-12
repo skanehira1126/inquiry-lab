@@ -10,7 +10,7 @@ inquiry-labは、分析の進行を支援するCodexプラグインと、分析�
 コマンドは `inquiry-lab init`、`inquiry-lab run new`、`inquiry-lab history record`、`inquiry-lab history render`、`inquiry-lab data inspect`、`inquiry-lab data values`、`inquiry-lab json inspect`、`inquiry-lab state start / show / update / finish`、`inquiry-lab tree init / status / add-hypothesis / add-research / add-tree / adopt-tree / add-recheck / update / search / details / ancestors`。
 利用方法と生成物の構成は [README.md](README.md) を参照する。
 
-現行CLIはテンプレート展開、runの自動採番、試行・判断のJSON記録、作業履歴のMarkdown出力、共有treeの保存・担当仮説の復元を扱う。分析の実行、結果の採用・完了の判定、履歴sequenceの自動採番は管理しない。
+現行CLIはテンプレート展開、runの自動採番、試行・判断のJSON記録、作業履歴のMarkdown出力、共有treeの保存・担当範囲の復元を扱う。分析の実行、結果の採用・完了の判定、履歴sequenceの自動採番は管理しない。
 `data` はCSV・TSV・Parquetの読み取り専用の基本確認を扱い、EDAの観測範囲・欠損定義・省略の契約を揃える。
 `json inspect` はJSONの指定階層の直下を表示する。`--key` はドット区切りと繰り返し指定に対応し、ネストした値は型と件数だけを示す。
 Notebook Workbenchにも同等CLIを残せるが、inquiry-labは実行時に依存しない。
@@ -49,6 +49,8 @@ CLIによる学習・探索の自動実行は未実装。
 - [create-modeling-template](.agents/skills/create-modeling-template/SKILL.md) は、modeling とモデル系専門 Skill の手順・参照文書・レポート雛形を保守するリポジトリ開発用 Skill。
 - `.agents/plugins/marketplace.json`：`source.path: "./plugins/inquiry-lab"` で同プラグインを公開する。
   CLI は利用者が明示的に導入する。Codex の SessionStart hook はプラグインと PATH 上の CLI の版を比較する。
+- `plugins/inquiry-lab/hooks/analysis.py` は作業ディレクトリの `.inquiry-lab/` に登録した state を参照する。
+  SessionStart は再開・圧縮時に親の調査状況を補い、SubagentStop は子の担当調査の記録漏れを一度だけ確認する。テストは `tests/test_analysis_hooks.py`。
 - `src/inquiry_lab/cli.py`：引数解析とCLIハンドラー。
   `argparse` の `set_defaults(func=...)` で登録し、`func(**args)` で呼び出す構成を保つ。
 - `src/inquiry_lab/tree_map/cli.py`：tree JSON のノード追加・更新と再検証参照の登録。filelock で CLI 間の読み込みから保存までを直列化し、候補版と再検証参照を同じ書き込みで保存する。テストは `tests/test_tree_cli.py`。
@@ -62,8 +64,8 @@ CLIによる学習・探索の自動実行は未実装。
   キー名にドットを含むJSONと重複キーを拒否する。全体を読み込み、表示項目数と長い値を制限して省略を明示する。
   テストは `tests/test_json_inspection.py`。
 - `src/inquiry_lab/json_parsing.py`：JSON inspection と作業者 state の入力で重複・ドット付きキーを拒否。
-- `src/inquiry_lab/state.py`：作業者ごとの明示したファイルに共有treeの参照先と担当仮説IDを保存する。
-  showは最新のtreeからCoreの目的、担当仮説とその再検証参照、直下の調査・TreeNodeを返す。updateは同じtree内の既存仮説に切り替え、finishは指定したstateを削除する。
+- `src/inquiry_lab/state.py`：作業者ごとの明示したファイルに共有treeの参照先と担当範囲（全体・仮説・仮説直下の調査）を保存する。
+  showは全体担当には最新のCore、仮説・調査担当にはCoreの目的、担当仮説とその再検証参照、直下の調査・TreeNode、指定時は調査IDを返す。updateは同じtree内で担当を切り替え、finishは指定したstateを削除する。
   `plugins/inquiry-lab/skills/analyze/references/tree.md`が着手・再開・終了の正本。テストは`tests/test_state.py`。
 - `src/inquiry_lab/workspace.py`：テンプレート読込と展開。
   テンプレートは `importlib.resources` から読み、インストール先や実行時のcwdに依存させない。

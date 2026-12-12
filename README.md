@@ -9,7 +9,7 @@
 
 CLIは `init` で分析先と最初のrun、`run new` で追加runのテンプレートを展開し、
 `history` で作業履歴の記録とMarkdown出力を行います。
-`tree` は仮説・調査、前提に使った独立分析とその結論の再検証を記録し、`state` は作業者ごとの担当仮説を管理します。
+`tree` は仮説・調査、前提に使った独立分析とその結論の再検証を記録し、`state` は作業者ごとの担当範囲を管理します。
 `data inspect / values` はCSV・TSV・Parquetの基本確認を行い、EDAで読む範囲・欠損・表示の省略を揃えます。
 `json inspect` はJSONの指定階層の直下を表示し、設定や分析結果を確認します。
 Python APIの `visualize` は、固定した見た目で分析用の図を描画・保存します。
@@ -35,6 +35,7 @@ codex plugin add inquiry-lab@inquiry-lab
 
 Codex の SessionStart hook は、セッションの開始・再開時に PATH 上の `inquiry-lab --version` を確認します。
 プラグインと版が異なる場合、CLI が見つからない場合、版を取得できない場合に警告を表示します。
+[担当を登録した分析](#作業者の担当を記録して再開する)では、再開・コンテキスト圧縮後の調査状況の復元と、子エージェントの終了時の記録確認にも hook を使います。
 導入・更新は利用者が行います。hook を使うには `python3` を用意し、Codex の `/hooks`
 （デスクトップでは Settings → Hooks）で内容を確認して信頼してください。
 
@@ -47,7 +48,7 @@ inquiry-lab/
 ├── plugins/inquiry-lab/             # Codex に配布するディレクトリ
 │   ├── .codex-plugin/plugin.json
 │   ├── LICENSE
-│   ├── hooks/                          # セッション開始・再開時のCLI版チェック
+│   ├── hooks/                          # CLI版チェック、再開時の復元、子の返却確認
 │   └── skills/
 │       ├── analyze/
 │       │   ├── SKILL.md
@@ -357,8 +358,8 @@ uv run inquiry-lab history render --workspace analyses/missing
 
 ## 作業者の担当を記録して再開する
 
-全体進行担当は共有 tree に仮説を登録します。各作業者は、自分が仮説に着手した時点で state を作ります。
-以下は分析先から作業者 A が着手し、調査結果を確認する例です。
+全体進行担当は共有 tree に目的と仮説を登録します。各作業者は着手時に、自分の担当範囲を一つの state ファイルに保存します。
+以下は分析先で作業者 A が仮説を担当する例です。
 
 ```bash
 inquiry-lab tree init tree.json --core-id Core-001 --goal '売上予測が外れる条件を調べる'
@@ -368,11 +369,33 @@ inquiry-lab tree add-research tree.json R1 --parent H1 --question '同じ店舗�
 inquiry-lab state show agents/A/state.json
 ```
 
-`show` は最新の tree から Core の目的、担当仮説と直下の全調査の結果・参照先を返します。
-担当仮説が再検証している結論や、直下に登録した独立分析もここで確認できます。
-担当を同じ tree 内の別の仮説に切り替えるときは `state update STATE --hypothesis ID`、
-結果を記録して終了するときは `state finish STATE` を使います。中断時は state を残して再開に使えます。
-保存形式と各操作の例は[作業者の現在地と共有 tree](plugins/inquiry-lab/skills/analyze/references/tree.md)にあります。
+`state show STATE` は最新の tree から担当範囲に応じた情報を返します。
+
+| 担当範囲 | `start`・`update` の指定 | `show` の内容 |
+|---|---|---|
+| 全体進行 | `--core` | Core の目的、状態、知見と根拠 |
+| 仮説 | `--hypothesis H1` | Core の目的、担当仮説と再検証参照、直下の調査・独立分析 |
+| 一つの調査 | `--hypothesis H1 --research R1` | 仮説の表示に担当調査 ID を追加。H1 直下の調査だけを指定可能 |
+
+同じ tree 内での担当変更には `state update STATE --hypothesis H2` などを使います。`--research` を省くと以前の調査指定は解除されます。
+
+### Codex の hook と連携する
+
+Codex の作業ディレクトリにある `.inquiry-lab/` に、親はセッション ID、子は自身のスレッド ID を使って state を作ります。分析先が異なる場合は `--tree` に絶対パスを渡します。
+
+```bash
+# 親のセッションで実行
+inquiry-lab state start ".inquiry-lab/${CODEX_SESSION_ID:?}.json" --tree tree.json --core
+
+# R1 を任された子のスレッドで実行
+inquiry-lab state start ".inquiry-lab/${CODEX_THREAD_ID:?}.json" --tree tree.json --hypothesis H1 --research R1
+```
+
+- 親の `SessionStart` は再開・コンテキスト圧縮時に、担当範囲内の `Running`・`Blocked` の件数と ID、tree と同じ場所の最新の履歴ファイル名を伝えます。見送った仮説の配下も含みます。再実行の前にログや出力で実際の稼働状況を確認してください。
+- 子の `SubagentStop` は、担当調査に状態・結果・参照の記録が不足していると、一度だけ子に確認を求めます。仮説を任された子は直下の着手済み調査が対象です。子は各試行の判断と理由を run に残し、親が受領時・再開時に未記録の判断を共有履歴へ反映します。
+
+中断時は state を残します。担当が終わったら `state finish STATE` で削除します。共有 tree の子の state は、親が返却内容を確認してから削除します。
+別の場所の state を使う場合や hook を使えない場合は、[着手と再開](plugins/inquiry-lab/skills/analyze/references/tree.md#着手と再開)の手順で手動で確認できます。
 
 ## CLIの動作
 
