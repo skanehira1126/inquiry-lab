@@ -224,7 +224,7 @@ Parquet対応のPyArrowを依存として導入します。Notebook Workbenchの
 ## データの基本確認
 
 Notebookや分析ワークスペースを作らず、単一のローカルCSV・TSV・Parquetを読み取り専用で確認できます。
-EDAでは[データの基本確認](plugins/inquiry-lab/skills/eda/references/data-inspection.md)を使い、観測範囲と読み方を共通化します。
+trainとtestが混在し、trainだけを調べる場合は、[対象の行と列を先に抽出](plugins/inquiry-lab/skills/eda/references/data-inspection.md#入力を選ぶ)してからCLIに渡します。`--head` や `--by` でtrainだけに絞ることはできません。
 
 ```bash
 inquiry-lab data inspect data.parquet --head 5 --json
