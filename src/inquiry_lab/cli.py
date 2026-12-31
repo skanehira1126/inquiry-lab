@@ -26,6 +26,13 @@ from inquiry_lab.workspace import create_run
 from inquiry_lab.workspace import initialize_workspace
 
 
+def cli_mcp() -> None:
+    """分析画面の MCP サーバーを標準入出力で実行し、切断時に None を返す。"""
+    from inquiry_lab.panel.server import create_server
+
+    create_server(Path.home() / ".config/inquiry-lab/projects.json").run(transport="stdio")
+
+
 def cli_init(directory: Path, title: str, template: str) -> None:
     path = initialize_workspace(directory, title, template)
     print(path)
@@ -114,6 +121,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(required=True)
+    mcp = commands.add_parser("mcp", help="serve local analysis views over stdio")
+    mcp.set_defaults(func=cli_mcp)
     register_tree_commands(
         commands.add_parser("tree", help="inspect and edit a saved inquiry tree")
     )
