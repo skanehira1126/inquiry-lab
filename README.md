@@ -122,7 +122,7 @@ inquiry-lab/
 [modeling](plugins/inquiry-lab/skills/modeling/SKILL.md) は、予測モデルの新規構築・改善、範囲を指定した設定比較・特徴量設計の入口です。
 現在のデータで学習・評価し、`models-understanding`で性格を把握して、広い仮説探索と深掘りを繰り返します。
 比較範囲が決まっている場合は、既存の結果を引き継いで対応する専門Skillを使い、その範囲の結果を返します。
-初期構成・粗い設定探索、仮説の作り方、行動選択と時間内での区切り方はSkillに定めています。
+初期調整の要否や規模は、今の設定が後の比較に及ぼす影響、既存の評価と計算予算から判断します。すでに比較に使える基準があれば、そのまま次の仮説を試せます。
 状態管理はanalyzeと共通のtreeを使い、[modelingの状態管理](plugins/inquiry-lab/skills/modeling/references/tree.md)で採用中モデル・今回の対象・実行情報を引き継ぎます。
 「`$inquiry-lab:modeling` を使って、現在のデータでモデルを作り、仮説の探索と深掘りを繰り返して改善して」と依頼できます。
 
@@ -131,12 +131,12 @@ importance・係数・SHAP・permutation importanceを必要に応じて選び�
 定石を仮説の出発点とし、実測に合わせて見立てを更新します。出力はrunの「現在の性格」「変更から分かったこと」「未確認の点と次の候補」です。
 直接実行でも`output.md`は更新せず、変更実験や次の行動の決定は呼出元が担当します。
 
-[analyze](plugins/inquiry-lab/skills/analyze/SKILL.md) は、分析目的を受け取り、対話で問いと判断基準を詰め、
-試行と評価を繰り返し、総評をまとめるSkillです。データの全体像や特定の現象を調べるには `eda` を使い、モデルの理解・診断には
+[analyze](plugins/inquiry-lab/skills/analyze/SKILL.md) は、依頼と資料から問いと判断基準を読み取り、必要な試行を選んで結果をまとめます。
+データの全体像や特定の現象を調べるには `eda` を使い、モデルの理解・診断には
 `models-understanding`、`error-analysis` から目的と入力に合うSkillを選びます。
 モデルを変更して比較・改善する依頼はmodelingへ渡します。該当するものがなければ最初の試行に必要な情報から整理します。
 
-`analyze` と `modeling` は、目的や優先する条件が定まらず判断が分かれるときに [clarify](plugins/inquiry-lab/skills/clarify/SKILL.md) を使います。
+`analyze` と `modeling` は、依頼の範囲内で方法や試行の順序を選びます。目的や優先する条件が定まらず判断が分かれるときに [clarify](plugins/inquiry-lab/skills/clarify/SKILL.md) を使います。
 問いだけを整理したいときは「`$inquiry-lab:clarify` で、配送の遅れについて何を明らかにしたいか一緒に整理して」と直接依頼できます。合意した問いと、どこまで分かれば役立つかを短く返します。
 
 プラグイン導入後は、たとえば「`$inquiry-lab:analyze` を使って、
@@ -294,7 +294,8 @@ Notebook、Pythonスクリプト、`analysis.yaml`、`run.yaml` は生成しま�
 inquiry-lab init analyses/sales-eda --title "売上データの探索" --template eda
 ```
 
-依頼文書と `output.md` は共通の雛形です。EDAはrun結果を仕上げ、`output.md` の執筆・更新は呼出元が担当します。
+依頼文書と `output.md` は共通の雛形です。EDAの一回の観察はrunで完了します。
+探索全体の答えは、[担当する範囲](plugins/inquiry-lab/skills/eda/references/request.md#着手と再開)に応じて、自分の分析先では `output.md` に、共有treeの枝では統合用の割当runにまとめます。
 
 ## 分析の進め方
 
@@ -536,8 +537,9 @@ Polars DataFrameを受け取り、固定した見た目の図を保存します�
 - 「EDA の観察結果をまとめる雛形を見直したい」など、分析の進行・探索に関する変更は [create-analysis-template](.agents/skills/create-analysis-template/SKILL.md) が扱います。
 - 「特徴量候補を見送った根拠を比較レポートに残したい」など、モデルの改善・比較・診断に関する変更は [create-modeling-template](.agents/skills/create-modeling-template/SKILL.md) が扱います。
 
-目的、入力、比較手順、終了条件を `plugins/inquiry-lab/skills/<テーマ名>/SKILL.md` にまとめ、
-出力レポートの雛形を `assets/`、必要な詳細を `references/` に置きます。
+`plugins/inquiry-lab/skills/<テーマ名>/SKILL.md` の `description` は、どんな依頼で選ぶかが分かる短い説明にします。
+本文では、目的と入力に応じて何を比べ、どの結果なら見立てを変え、どこで区切るかを示します。
+進め方は簡潔にまとめ、出力レポートの雛形を `assets/`、条件に応じて使う詳しい方法を `references/` に置きます。
 雛形は見出しと最低限の項目に絞り、執筆指示はSkillの出力節や参照文書へまとめます。
 専門Skillの自動選択を無効にし、担当する入口から参照します。入口のanalyze・modelingは自動選択を有効にします。
 繰り返し使う計算があれば、そのSkillの `scripts/` に同梱します。

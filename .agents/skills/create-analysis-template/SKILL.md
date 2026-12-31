@@ -1,62 +1,26 @@
 ---
 name: create-analysis-template
-description: "inquiry-lab の analyze・EDA などの分析用 Skill とレポート雛形を作成・改訂するときに使う。分析の問い、観察方法、判断基準と終了条件を整える。モデル系テンプレートの保守は create-modeling-template、個別案件の分析は analyze が担当する。"
+description: "inquiry-labの分析・EDA用スキルとレポート雛形を作成・改訂する。モデル系はcreate-modeling-template。"
 ---
 
-# 分析用Skillを作る
+# 分析用スキルとレポート雛形を保守する
 
-分析テーマごとに `plugins/inquiry-lab/skills/<テーマ名>/` へ独立したSkillを置く。
-分析の進行は `analyze`、固有の観察方法と依頼の完了条件は各専門Skillが持つ。
-モデリング手順やモデル系専門Skillの雛形を改訂する場合は [create-modeling-template](../create-modeling-template/SKILL.md) を使う。
-依頼・run・履歴・レポートの共通手順は `analyze`、担当の引き継ぎは[共有 tree の手順](../../../plugins/inquiry-lab/skills/analyze/references/tree.md)を参照する。
+その分野で何を見落としやすく、どの観測で判断を変えるかを考える。たとえば記録の減少が、発生頻度の低下でも収集漏れでも起こるなら、両者を見分ける比較と、区別できないときにも返せる答えに価値がある。
 
-## 範囲を決める
+## どこに書くか
 
-[analyzeの選択表](../../../plugins/inquiry-lab/skills/analyze/SKILL.md)と近いSkillを読み、
-何を判断する分析か、必要な入力、結果の使い方を比較する。同じ目的なら既存Skillを改訂する。
-一括診断か反復探索かを明確にし、成功時だけでなく、根拠不足や予算到達時に何を返すか決める。
-EDAの見方の追加は `eda` の参照文書を改訂する。
+- 試行を選ぶ判断は [analyze](../../../plugins/inquiry-lab/skills/analyze/SKILL.md)、観察固有の判断と完了条件は各専門スキルに置く。モデル系は [create-modeling-template](../create-modeling-template/SKILL.md) を使う。
+- 既存のスキルと問い・入力・返すものを比べる。データの構造に応じた見方は [EDA](../../../plugins/inquiry-lab/skills/eda/SKILL.md) の参照に加える。用途固有の判断がある場合は[追加基準](../../../plugins/inquiry-lab/maintenance/policy.md#スキルを追加する基準)を使う。
+- `description` は近い依頼と区別できる短い説明にする。本文には結果で判断が分かれる点や、妥当性を保つために必要な順序を残す。案件ごとに選べる方法や閾値は、その選び方を示す。条件付きの詳細は使う場面から `references/` にリンクする。
 
-## 判断基準を整える
+## 何を返せば十分か
 
-資料とコードから分かることを確認し、分析の選択を変える未決事項だけ利用者に尋ねる。
+一回の観察か探索全体かで、どこまで判断して返すかが変わる。[記録](../../../plugins/inquiry-lab/skills/analyze/references/history-recording.md)と[委任の単位](../../../plugins/inquiry-lab/skills/analyze/references/tree.md#委任の単位)に沿い、個別のrunと統合レポートのどちらを誰が返すかを明確にする。予測用途には[データ利用方針](../../../plugins/inquiry-lab/skills/modeling/references/data-usage.md)が適用される。
 
-- **比較と判定：** 何を何と、どのデータ・指標・手順で比べるか。閾値が案件ごとに変わるなら、適用時に決める項目として残す。
-- **探索範囲：** 変えるもの、固定するもの、使える入力、時間・計算量の上限。
-- **判断者：** 委任された基準でエージェントが決める範囲と、利用者に残る選択。後者は提示する証拠と判断のタイミングを記す。
-- **終了：** 問いに答えた場合、傾向が見つからない場合、証拠不足や予算到達で調査を区切る場合の扱い。
+レポートを伴う場合は[成果物の共通方針](../../../plugins/inquiry-lab/skills/analyze/references/deliverables.md)に沿い、結論から決め手・反証と原本を辿れるようにする。`assets/` の雛形は大章と最低限の項目に絞り、執筆上の判断は本文か参照文書に置く。
 
-## Skillと雛形を書く
+## 変更を確かめる
 
-`SKILL.md` は「入力と判断基準」「手順」「終了条件」「出力」を基本に、短く一貫した流れにする。
-冒頭に目的、全体進行担当との分担、近いSkillとの使い分けを示す。
-共通の記録手順は複製せず、条件付きの詳しい方法は `references/` に置いて読む場面を示す。
-注意事項や具体例は、方法の選択や判断の違いを伝えるものに絞る。
+専門スキルを追加したら担当の入口から選べるようにし、[自動選択の方針](../../../plugins/inquiry-lab/maintenance/policy.md#スキル間の役割分担)に合わせる。専門スキルの `agents/openai.yaml` では `policy.allow_implicit_invocation: false` を指定する。
 
-一括で行う観察では、今回確認する範囲と、次の分析へ返す問いを分ける。
-予測用途の EDA には[モデル開発のデータ利用方針](../../../plugins/inquiry-lab/skills/modeling/references/data-usage.md)を適用する。
-
-テーマの `assets/` にレポート雛形を置き、Skillの「出力」からリンクする。
-[成果物の共通方針](../../../plugins/inquiry-lab/skills/analyze/references/deliverables.md)を使い、
-結論から主要な判断・証拠・前提を辿れる構成にする。
-委任を扱う場合は、親とtreeを共有する担当か、独立した分析先を持つ担当かに応じて、[委任の単位](../../../plugins/inquiry-lab/skills/analyze/references/tree.md#委任の単位)から返却先を定める。
-単独実行時にrunだけを返すか、統合レポートまで作るかはSkillの目的に合わせて明記する。
-
-- 大章の役割と順序をテーマ内で揃え、小見出しは案件に合わせる。
-- 変更意図、比較結果、判断と重要な反証を本文へ残す。全試行・全件結果はrunと原本へつなぐ。
-- 未実施や保留は理由を記せるようにし、条件付きの項目は必要な場合に使う。
-- 入力・コードの版、手順、設定、環境、保存した出力を各runから確認できるようにする。
-
-繰り返す計算を同梱する必要があれば `scripts/` に置き、用途・入力・出力・依存関係を示して小さな入力で動作確認する。
-
-## 呼出元へ登録して確認する
-
-分析の自動選択の入口は `analyze` と `modeling` とし、専門Skillの
-`agents/openai.yaml` は `policy.allow_implicit_invocation: false` にする。
-実装用の `inquiry-lab-api` は自動選択を有効にする。
-専門Skillを追加する場合は、担当する入口へ使う場面・入力・リンク・出力を追加する。
-READMEとAGENTS.mdの構成説明も更新する。
-
-代表的な案件を当てはめ、入力から最初の試行、次の判断、終了、レポートまで辿れるか確認する。
-一括観察では傾向なしと計測不能の場合も確認する。
-最後にSkillの構文、自動選択の設定、参照先、雛形との整合性を検証し、変更点と結果を報告する。
+代表例の観測結果を変え、次の判断と結論がどう変わるかを見る。傾向なしと計測不能、予算到達で返す内容も考える。変更した構文・参照・雛形の整合性を確認する。
