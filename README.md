@@ -10,12 +10,13 @@
 CLIは `init` で分析先と最初のrun、`run new` で追加runのテンプレートを展開し、
 `history` で作業履歴の記録とMarkdown出力を行います。
 `tree` は仮説・調査、前提に使った独立分析とその結論の再検証を記録し、`state` は作業者ごとの担当範囲を管理します。
+`mcp` は [Codex の分析一覧と仮説ツリー](#codex-の分析一覧と仮説ツリー)にローカルの記録を表示します。
 `data inspect / values` はCSV・TSV・Parquetの基本確認を行い、EDAで読む範囲・欠損・表示の省略を揃えます。
 `json inspect` はJSONの指定階層の直下を表示し、設定や分析結果を確認します。
 Python APIの `visualize` は、固定した見た目で分析用の図を描画・保存します。
 Pythonスクリプト、SQL、Notebookなど任意の方法で分析し、問いと根拠、現在の結論を
 Markdownでつなげて残せます。CLIはエージェントが判断した状態を保存しますが、分析の実行、結果の検証・採用、完了を
-自動判定しません。段階別Skill、分析レポートの自動生成、MCPサーバー、
+自動判定しません。段階別Skill、分析レポートの自動生成、
 CLIによる学習・探索の自動実行は未実装です。
 
 ## プラグインの導入
@@ -28,7 +29,7 @@ codex plugin add inquiry-lab@inquiry-lab
 ```
 
 ローカルのチェックアウトを使う場合は、そのルートで1行目を `codex plugin marketplace add .` として実行します。
-分析先の作成や履歴の記録に使う CLI は、[CLIの導入手順](#cliの導入と実行)で別途インストールします。
+分析画面の表示、分析先の作成、履歴の記録に使う CLI は、[CLIの導入手順](#cliの導入と実行)で別途インストールします。
 利用先のリポジトリで新しいセッションを開き、たとえば次のように依頼します。
 
 > `$inquiry-lab:analyze` で、売上の月別変化を調べる分析先を作り、最初の仮説を登録して読み戻してください。
@@ -47,6 +48,8 @@ inquiry-lab/
 ├── .agents/plugins/marketplace.json # marketplace の一覧
 ├── plugins/inquiry-lab/             # Codex に配布するディレクトリ
 │   ├── .codex-plugin/plugin.json
+│   ├── plugin.json                     # プラグイン定義
+│   ├── mcp.json                        # ローカルの inquiry-lab mcp を起動
 │   ├── LICENSE
 │   ├── hooks/                          # CLI版チェック、再開時の復元、子の返却確認
 │   └── skills/
@@ -110,12 +113,40 @@ inquiry-lab/
 │           ├── references/diagnostics.md
 │           └── assets/report.md
 ├── src/inquiry_lab/                # Python CLI・可視化API・文章テンプレート
+│   └── panel/                          # MCP サーバー・画面・分析の読み込み
 ├── tests/
 └── pyproject.toml
 ```
 
 実際の依頼から、用途固有の判断と返すべき成果を明確にできた分析テーマは、`plugins/inquiry-lab/skills/<テーマ名>/` に専門Skillと雛形を置き、analyzeまたはmodelingから参照します。
 複数の用途に共通するデータの見方は、`eda` の参照文書と選択条件に加えます。[専門Skillを追加する基準](plugins/inquiry-lab/maintenance/policy.md#スキルを追加する基準)
+
+## Codex の分析一覧と仮説ツリー
+
+デスクトップの [Sidebar apps と Conversation panels](https://developers.openai.com/plugins/build/extensions) で、同じ分析先を開けます。
+両方に対応するプラグインと CLI を同じチェックアウトから導入してください。
+Codex が PATH 上の `inquiry-lab mcp` を標準入出力で起動します。ブラウザーの起動や localhost のポート設定は不要です。
+以前の CLI を使っている場合は `inquiry-lab mcp --help` でコマンドがあるか確認し、未対応なら `uv tool install --reinstall .` で更新します。
+
+### Sidebar apps でプロジェクトを登録する
+
+1. Inquiry Lab の「分析一覧」で「プロジェクトを登録」を選びます。
+2. プロジェクト名と、分析先をまとめた既存フォルダの絶対パスを入力します。`~/work/sales/analysis` と登録すると、`analysis/forecast/tree.json` の分析名は `forecast` です。
+   `tree.json` または `requests/001-initial.md` を持つ直下のフォルダを一覧にします。さらに下のフォルダやシンボリックリンクはたどりません。
+3. 会話の作業フォルダは既定で分析フォルダの一つ上です。別の場所に [担当記録](#codex-の-hook-と連携する) がある場合は「会話の担当記録を探す場所」で `.inquiry-lab/` を含むフォルダを指定します。
+4. プロジェクトを切り替え、分析名や目的で検索できます。分析を選ぶとその場で詳細を開きます。「新しい会話で続ける」を押すと、分析先を含む下書きが新しい会話に入ります。
+
+登録情報は `~/.config/inquiry-lab/projects.json` に保存し、同じユーザーの各画面で共有します。「登録解除」は一覧から登録を外します。分析先と担当記録は残ります。
+
+### Conversation panels で担当の分析を追う
+
+会話の横で「仮説ツリー」を開くと、Codex が渡した会話 ID に対応する `.inquiry-lab/<会話ID>.json` を照合します。
+登録範囲の `tree.json` と担当が一つに決まると、その分析を開き、担当の仮説や調査があれば選択します。それ以外は一覧から選べます。画面での選択は担当記録を変更しません。
+
+- 矢印で子の枝を折りたたみ、行を選ぶと直下に結果、参照、関連する知見が出ます。独立分析は検証・採用時に保存した結論を表示します。
+- 「さらに調べる」「根拠を説明」は、分析先と枝の ID を含む指示を今の会話の下書きに追加します。どちらの画面も送信は利用者が行います。下書きに対応しない環境ではコピー用の文面を表示します。
+- 両画面の詳細で、履歴、試行ごとの `runs/<番号>/result.md`、レポート `output.md` も読めます。文書はテキストで開き、任意の参照先や URL にはアクセスしません。
+- 詳細を表示している間は約2秒ごとに変更を確認し、ツリーや履歴、試行一覧を更新します。一覧は右上の更新ボタンで再取得できます。開いた文書の最新版を読むには閉じて開き直します。
 
 ## 分析の入口：analyzeとmodeling
 
@@ -554,6 +585,15 @@ uv build
 
 `uv run tox` は Python 3.13 の pytest、Ruff（Polars のスタイル検査を含む）、ty を実行します。
 個別に実行する場合は `uv run tox -e py313`、`uv run tox -e ruff`、`uv run tox -e ty` を使います。
+
+分析画面を変更したときは、次のコマンドで登録、担当枝の自動表示、更新、下書きの宛先を確認できます。
+テストは一時フォルダに分析先を作り、Codex への下書き要求は検証用の画面で受け止めます。
+既存の Chromium を使う場合は `PLAYWRIGHT_CHROMIUM_EXECUTABLE` に実行ファイルを指定し、2行目だけ実行します。
+
+```bash
+uv run --with playwright playwright install chromium
+uv run --with playwright python scripts/check_panel_ui.py
+```
 
 CLIは `src/inquiry_lab/cli.py`、展開処理は `src/inquiry_lab/workspace.py` にあります。
 文章テンプレートは `src/inquiry_lab/templates/` に置き、配布パッケージに同梱しています。

@@ -1,0 +1,155 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #1f2022);
+  --text: light-dark(#202829, #f3f4f4);
+  --sub: light-dark(#636e72, #a7b0b4);
+  --rule: light-dark(#e1e6e6, #3a3e41);
+  --soft: light-dark(#f4f6f6, #292c2e);
+  --green: light-dark(#087057, #7edcc1);
+  --blue: light-dark(#235caf, #9ebfff);
+  --amber: light-dark(#96510e, #f5bd7a);
+  --highlight: color-mix(in srgb, var(--green) 8%, var(--bg));
+  font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+* {box-sizing: border-box}
+[hidden], body[data-surface="thread"] .global {display: none}
+body {margin: 0}
+main {
+  max-width: 1160px;
+  margin: auto;
+  padding: calc(var(--safe-top, 0px) + 16px) calc(var(--safe-right, 0px) + clamp(14px, 4vw, 44px))
+    calc(var(--safe-bottom, 0px) + 110px) calc(var(--safe-left, 0px) + clamp(14px, 4vw, 44px));
+}
+body[data-surface="thread"] main, #analysis {max-width: 800px; margin: auto}
+svg {width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round;
+  stroke-linejoin: round; stroke-width: 1.75; flex-shrink: 0}
+button, select, input, textarea {font: inherit; color: inherit}
+button {cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  gap: .35rem; border: 0; background: transparent; padding: 0; text-align: left;
+  border-radius: 8px; font-weight: 500}
+button:disabled {cursor: wait; opacity: .5}
+button:hover, .row:hover {background: var(--soft)}
+:focus-visible {outline: 2px solid var(--green); outline-offset: 2px}
+button.primary, button.secondary {padding: 7px 12px; font-size: 13px; line-height: 1.45}
+button.primary {background: var(--green); color: var(--bg)}
+button.primary:hover {filter: brightness(1.12)}
+button.secondary, .document {border: 1px solid var(--rule); background: var(--bg)}
+button.secondary:hover, .document:hover, .card:hover {border-color: var(--green); color: var(--green)}
+.icon {height: 30px; width: 30px; color: var(--sub); flex-shrink: 0}
+.text {padding: 5px; font-size: 12px; color: var(--sub); flex-shrink: 0}
+.text:hover {color: var(--text)}
+h1,h2,h3,p,ul,pre {margin: 0}
+h1,h2 {font-weight: 650; line-height: 1.42; letter-spacing: -.035em; text-wrap: balance}
+h1 {font-size: clamp(19px, 3.2vw, 26px)}
+h2 {font-size: 18px}
+h3 {margin: 12px 0 4px; font-size: 12px; color: var(--sub); font-weight: 500}
+code {font-family: ui-monospace, "SFMono-Regular", monospace; font-size: 12px; color: var(--sub)}
+header, .toolbar, .heading, .actions, .brand, #sync, .search, .progress, .row {
+  display: flex; align-items: center; gap: 10px;
+}
+header {border-bottom: 1px solid var(--rule); padding-bottom: 12px}
+.brand {font-size: 15px; font-weight: 650; letter-spacing: -.03em; gap: 6px}
+.brand svg {width: 21px; height: 21px; color: var(--green); stroke-width: 2}
+#sync {font-size: 11px; font-variant-numeric: tabular-nums; margin-left: auto; color: var(--sub); gap: 6px}
+#sync:before {content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--sub)}
+#sync.live:before {background: var(--green)}
+#sync.offline:before {background: var(--amber)}
+.toolbar, .heading {justify-content: space-between}
+.heading {margin: 20px 0 14px; flex-wrap: wrap}
+#summary .heading {align-items: flex-start; flex-wrap: nowrap; margin: 12px 0}
+#summary .primary {margin-top: 12px}
+#library h1 {font-size: clamp(22px, 3.4vw, 30px)}
+#picker {margin: 18px 0}
+input, select, textarea, .search {
+  border: 1px solid var(--rule); border-radius: 9px; background: var(--bg);
+  padding: 8px 10px; min-width: 0; width: 100%;
+}
+select {font-weight: 600; max-width: 370px; text-overflow: ellipsis}
+#folder {color: var(--sub); font-size: 12px; margin: 6px 0 16px}
+.search {padding: 0 12px; color: var(--sub); background: var(--soft); border-color: transparent}
+.search:focus-within {border-color: var(--green)}
+.search input {background: transparent; color: var(--text); border: none; padding-left: 0; outline: none}
+#list {display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 12px}
+.card {display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
+  gap: 13px; padding: 18px; border: 1px solid var(--rule); border-radius: 14px}
+.card strong {font-size: 16px; font-weight: 600; letter-spacing: -.02em}
+.card .progress {margin-top: auto}
+.progress {flex-wrap: wrap; gap: 5px 14px; font-size: 12px; font-weight: 400; color: var(--sub)}
+progress {width: 100%; appearance: none; border: none; height: 4px; background: var(--rule);
+  accent-color: var(--green); border-radius: 4px; overflow: hidden}
+progress::-webkit-progress-bar {background: var(--rule)}
+progress::-webkit-progress-value {background: var(--green)}
+.badge {display: inline-flex; align-items: center; border-radius: 6px; padding: 2px 7px; color: var(--sub);
+  background: color-mix(in srgb, currentColor 9%, transparent); font-size: 11px; line-height: 1.7;
+  font-weight: 500; white-space: nowrap; flex-shrink: 0}
+.Done, .Fixed, .adopted, .completed {color: var(--green)}
+.running, .Running, .Active, .in_progress, .candidate {color: var(--blue)}
+.blocked, .Blocked, .Pending {color: var(--amber)}
+.nav {justify-content: flex-start; margin-top: 10px; color: var(--sub); font-size: 12px}
+#back {margin-left: -6px}
+#back svg {transform: rotate(180deg)}
+#location {overflow: hidden; white-space: nowrap; text-overflow: ellipsis}
+nav {display: flex; gap: clamp(8px,3vw,20px); border-bottom: 1px solid var(--rule); margin: 18px 0 12px}
+nav button {padding: 8px 1px 10px; border-bottom: 2px solid transparent; border-radius: 0;
+  font-size: 13px; color: var(--sub)}
+nav button[aria-pressed=true] {border-color: var(--green); color: var(--green); font-weight: 650}
+nav button:hover {color: var(--green); background: none}
+.tree, .subtree {list-style: none; padding: 0}
+.tree > li + li {border-top: 1px solid var(--rule); margin-top: 9px; padding-top: 9px}
+.subtree {margin-left: 13px; padding-left: 9px; border-left: 1px solid var(--rule)}
+.subtree .subtree .subtree {margin-left: 4px; padding-left: 4px}
+.subtree li {position: relative}
+.subtree li:before {content: ""; position: absolute; height: 1px; width: 9px; top: 21px; left: -10px; background: var(--rule)}
+.row {gap: 0; min-height: 42px; border-radius: 8px; padding-right: 5px; align-items: flex-start}
+.row.selected {background: var(--highlight); color: var(--green)}
+.row .icon, .leaf {margin-top: 6px; width: 26px}
+.fold[aria-expanded=true] svg {transform: rotate(90deg)}
+.leaf {display: grid; height: 30px; place-content: center; flex-shrink: 0}
+.leaf:after {content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--sub)}
+.row .node {flex: 1; min-width: 0; display: grid; grid-template-columns: auto minmax(0,1fr) auto;
+  gap: 8px; align-items: baseline; min-height: 42px; padding: 9px 0; font-weight: 600; overflow-wrap: anywhere}
+.node:hover {background: transparent}
+.node span:not(.badge) {text-wrap: pretty}
+.node code {max-width: 7em}
+.research .node {font-weight: 400; font-size: 13px}
+.node-details {margin: 3px 0 10px 13px; border-left: 2px solid var(--green); padding: 5px 12px 10px}
+.node-details h3:first-child {margin-top: 0}
+.prose, pre {white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.8}
+.node-details .actions {justify-content: flex-start; margin-top: 14px}
+.record {border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; margin: 8px 0}
+summary {font-weight: 550; cursor: pointer; font-size: 13px}
+summary code {margin-right: 8px}
+.document {display: flex; width: 100%; justify-content: flex-start; margin-bottom: 8px; gap: 8px; padding: 11px; font-size: 13px}
+.document svg:last-child {margin-left: auto}
+.empty {grid-column: 1 / -1; text-align: center; padding: 48px 16px; display: grid; justify-items: center; gap: 9px}
+.empty svg {color: var(--green); width: 28px; height: 28px}
+.hint, .empty p, dialog p {font-size: 13px; color: var(--sub)}
+#error, #form-error {margin-top: 12px; font-size: 13px; color: var(--amber); padding: 11px;
+  background: color-mix(in srgb, var(--amber) 8%, transparent); border-radius: 8px}
+dialog {padding: 22px; border-radius: 16px; border: 1px solid var(--rule); background: var(--bg);
+  color: var(--text); width: min(440px,94vw); max-height: 90vh; box-shadow: 0 12px 40px #0002}
+dialog::backdrop {background: #10191955}
+dialog label {display: block; font-weight: 500; margin-top: 16px; font-size: 13px}
+dialog input {margin-top: 6px; font-weight: 400}
+dialog details, dialog p, textarea, pre {margin-top: 12px}
+#reader {width: min(720px,94vw)}
+#reader .toolbar {position: sticky; top: -22px; background: var(--bg); padding: 12px 0}
+#reader h2 {font-size: 14px}
+.actions {margin-top: 22px; justify-content: flex-end; flex-wrap: wrap}
+#notice {position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 9px 16px;
+  border-radius: 9px; background: var(--text); color: var(--bg); font-size: 13px; width: max-content; max-width: 92%}
+@media (max-width: 480px) {
+  .card {padding: 13px}
+  .row .node {gap: 6px; font-size: 13px}
+  .node code {max-width: 4.5em; font-size: 11px}
+  .subtree {margin-left: 10px; padding-left: 6px}
+  .row .icon, .leaf {width: 21px}
+  .badge {padding: 2px 5px}
+  .node-details {margin-left: 10px; padding-right: 0}
+  .node-details .secondary {font-size: 12px; padding: 7px 9px}
+  .brand {font-size: 14px}
+  .research .node {font-size: 13px}
+}

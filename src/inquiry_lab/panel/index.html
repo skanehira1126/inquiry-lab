@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inquiry Lab</title>
+  <style>{{app.css}}</style>
+</head>
+<body data-surface="{{surface}}" data-version="{{version}}">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="branch" viewBox="0 0 24 24"><path d="M6 7v10M6 11h5q6 0 6-4"/><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="17" cy="5" r="2.5"/></symbol>
+      <symbol id="reload" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+      <symbol id="file" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5ZM14 3v5h5M9 12h6M9 16h5"/></symbol>
+    </defs>
+  </svg>
+  <main>
+    <header>
+      <span class="brand"><svg><use href="#branch"/></svg>Inquiry Lab</span>
+      <span id="sync">接続中</span>
+      <button id="refresh" class="icon" aria-label="最新の状態を取得" title="最新の状態を取得"><svg><use href="#reload"/></svg></button>
+    </header>
+    <div id="error" role="alert" hidden></div>
+    <section id="library" hidden>
+      <div class="heading">
+        <h1>分析一覧</h1>
+        <button id="add" class="secondary global"><svg><use href="#plus"/></svg>プロジェクトを登録</button>
+      </div>
+      <div id="picker" hidden>
+        <div class="toolbar">
+          <select id="project" aria-label="プロジェクト"></select>
+          <button id="remove" class="text global">登録解除</button>
+        </div>
+        <p id="folder" class="path"></p>
+        <label class="search"><svg><use href="#search"/></svg><input id="query" type="search" placeholder="分析名・目的で検索" aria-label="分析を検索"></label>
+      </div>
+      <div id="list"></div>
+    </section>
+    <section id="analysis" hidden>
+      <div class="toolbar nav">
+        <button class="text" id="back"><svg><use href="#arrow"/></svg>一覧</button>
+        <span id="location"></span>
+      </div>
+      <div id="summary"></div>
+      <nav aria-label="分析の表示内容">
+        <button data-view="tree">ツリー</button>
+        <button data-view="history">履歴</button>
+        <button data-view="runs">試行</button>
+        <button data-view="report">レポート</button>
+      </nav>
+      <div id="content"></div>
+    </section>
+  </main>
+  <dialog id="registration">
+    <form id="register">
+      <h2>プロジェクトを登録</h2>
+      <p>指定したフォルダの直下にある分析先を一覧にします。</p>
+      <label>プロジェクト名<input name="name" required placeholder="例　売上予測" autocomplete="off"></label>
+      <label>分析フォルダ<input name="directory" required placeholder="~/projects/sales/analysis" autocomplete="off"></label>
+      <details>
+        <summary>会話の担当記録を探す場所</summary>
+        <label>Codex の作業フォルダ（任意）<input name="workdir" placeholder="~/projects/sales" autocomplete="off"></label>
+        <p>空欄の場合は分析フォルダの一つ上で .inquiry-lab を探します。</p>
+      </details>
+      <p id="form-error" role="alert" hidden></p>
+      <div class="actions"><button type="button" class="secondary close">キャンセル</button><button id="save" class="primary" type="button">登録</button></div>
+    </form>
+  </dialog>
+  <dialog id="confirm">
+    <h2>登録を解除しますか？</h2><p id="remove-name"></p><p>分析フォルダとその中のファイルは残ります。</p>
+    <div class="actions"><button class="secondary close">キャンセル</button><button id="forget" class="primary">登録解除</button></div>
+  </dialog>
+  <dialog id="reader"><div class="toolbar"><h2 id="doc-title"></h2><button class="text close">閉じる</button></div><pre id="document"></pre></dialog>
+  <dialog id="fallback"><h2>下書き</h2><p>入力欄に直接追加できませんでした。以下をコピーして使えます。</p><textarea id="copy" readonly rows="8"></textarea><div class="actions"><button class="secondary close">閉じる</button></div></dialog>
+  <div id="notice" role="status" hidden></div>
+  <script>{{bridge.js}}</script>
+  <script>{{app.js}}</script>
+</body>
+</html>
