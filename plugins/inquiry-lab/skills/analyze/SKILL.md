@@ -1,6 +1,6 @@
 ---
 name: analyze
-description: "データの把握・EDA、代理指標の設計、モデル診断、学習設定や分析処理のテストを計画・実行・再開する。モデルの構築・変更はmodeling。単純な集計や実行だけなら対象外。"
+description: "データの把握、現象の仕組みを探るEDA、代理指標の設計、モデル診断、学習設定や分析処理のテストを計画・実行・再開する。モデルの構築・変更はmodeling。単純な集計や実行だけなら対象外。"
 ---
 
 # 分析を進める
@@ -16,8 +16,8 @@ description: "データの把握・EDA、代理指標の設計、モデル診断
 | 今回答えたい問い | 該当するスキル |
 |---|---|
 | 一つのデータセットで一件や欠損は何を意味し、項目や時点の間にどんな関連があるか | [dataset-profile](../dataset-profile/SKILL.md) |
-| 全体にどんな特徴があるか。ある現象にどんな説明がつくか | [eda](../eda/SKILL.md) に探索全体か一回の観察を任せる |
-| 直接測れない性質をどう見分けるか | [proxy-measure-design](../proxy-measure-design/SKILL.md) |
+| 全体にどんな特徴があるか。観測した差や例外はどんな仕組みで生じるか | [eda](../eda/SKILL.md) に探索全体か一回の観察を任せる |
+| 直接測れない性質をどんな指標やラベルで表せるか。その定義は用途に合うか | [proxy-measure-design](../proxy-measure-design/SKILL.md) |
 | 学習設定の読み込み、特徴量の生成・結合や学習・推論に不備やリークがないか | [analysis-testing](../analysis-testing/SKILL.md) |
 | 学習済みモデルは何に依存し、変更にどう反応したか | [models-understanding](../models-understanding/SKILL.md) |
 | 予測と正解を照合すると、どこでどれだけ外れたか | [error-analysis](../error-analysis/SKILL.md) |

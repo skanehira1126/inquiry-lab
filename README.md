@@ -4,7 +4,7 @@
 プラグインには、目的と判断基準を整理し、試行結果に応じて次の作業を選ぶ
 `analyze`、分析の目的を利用者と合意する `clarify`、直接測れない性質を表す指標を定義する `proxy-measure-design`、モデルの構築・改善を進める `modeling`、性格を把握する `models-understanding`、観察から次の問いを選ぶ `eda`、`parameter-tuning`、`feature-design`、`error-analysis`、分析処理をテストする `analysis-testing` を同梱しています。
 コードの実装には `inquiry-lab-api` が公開関数の選択・入力条件・呼び出し方を案内します。
-初めて扱う一つのデータセットの基本把握には `dataset-profile` を使います。EDAは表形式・イベントと反復観測・予測準備の参照を組み合わせて使います。
+初めて扱う一つのデータセットの基本把握には `dataset-profile` を使います。EDAではデータの全体像を捉え、観測した差や例外が生まれる仕組みを探ります。
 テンプレート集はモデルのパラメータチューニング、特徴量選択・エンジニアリング、誤差分析を提供しています。
 
 CLIは `init` で分析先と最初のrun、`run new` で追加runのテンプレートを展開し、
@@ -83,6 +83,7 @@ inquiry-lab/
 │       │   ├── assets/result.md       # 一回分の観察と作業記録
 │       │   ├── assets/report.md       # 探索全体の統合レポート
 │       │   └── references/
+│       │       ├── mechanisms.md      # 現象が生まれる仕組みを仮説と観察から探る
 │       │       ├── tabular.md
 │       │       ├── data-inspection.md # CLIによる基本確認と結果の読み方
 │       │       ├── events.md
@@ -303,8 +304,11 @@ testは最終ホールドアウトで、必要な場合に開発開始前に確�
 「`$inquiry-lab:analyze` で、この問い合わせ台帳の一行が何を表し、受付日時や空欄をどう読めばよいか教えて」と頼むと、[dataset-profile](plugins/inquiry-lab/skills/dataset-profile/SKILL.md) を使います。実際の一件を読み解き、値の分布と収録条件、仕様を確認できなかった点をrunにまとめます。文書群や画像集にも使えます。
 同じ台帳を日別に集計すれば、「受付の多い日の翌日も受付が多いか」「受付が多い日は、当日と翌日のどちらで対応件数が多いか」といった関係も調べられます。
 
-[eda](plugins/inquiry-lab/skills/eda/SKILL.md) は、データの構造と実例から問いを立て、観察結果を受けて必要な比較を選びます。たとえば「`$inquiry-lab:analyze` で、問い合わせが増えた背景をこの記録から調べて」と依頼できます。件数の増加が見えたら、利用者数や内訳の変化でどこまで説明できるかを調べ、何が分かったところで区切ったかを報告します。
+[eda](plugins/inquiry-lab/skills/eda/SKILL.md) は、データの構造と実例から問いを立て、観察結果を受けて必要な比較を選びます。表形式、イベントと反復観測、予測準備の参照文書を目的に応じて組み合わせます。
 「今回は今月と先月の問い合わせ率を比較して、どこまで差が読み取れるか教えて」と範囲を絞れば、その一回の観察と残る問いを返します。
+
+たとえば「`$inquiry-lab:analyze` で、月曜の朝に問い合わせが集中するのはなぜか調べて」と頼むと、[現象が生まれる仕組み](plugins/inquiry-lab/skills/eda/references/mechanisms.md)を探ります。
+週末の問い合わせを月曜にまとめて登録しているなら、月曜朝の登録分に週末の送信記録が見つかるはずです。登録時刻しか分からなければ、集中を確認できたのは登録の時点までと伝え、利用者がいつ問い合わせたかを確かめるために必要な記録を示します。
 
 観察ごとの結果・読み取り・限界・再現情報は[観察の雛形](plugins/inquiry-lab/skills/eda/assets/result.md)に沿って `runs/<番号>/result.md` に残します。CLIの `init` と `run new` で `--template eda` を指定すると、この雛形を展開できます。
 探索全体を依頼した場合は、[統合レポート](plugins/inquiry-lab/skills/eda/assets/report.md)から問いへの答えと各観察の根拠を辿れます。独立した分析先では `output.md` にまとめ、共有 tree の仮説として任された探索は割当runで返します。[依頼と返却の契約](plugins/inquiry-lab/skills/eda/references/request.md)
