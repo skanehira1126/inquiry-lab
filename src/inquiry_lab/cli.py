@@ -20,6 +20,7 @@ from inquiry_lab.state import finish_state
 from inquiry_lab.state import show_state
 from inquiry_lab.state import start_state
 from inquiry_lab.state import update_state
+from inquiry_lab.table import prepare_table
 from inquiry_lab.tree_map.cli import TreeArgumentError
 from inquiry_lab.tree_map.cli import register_tree_commands
 from inquiry_lab.workspace import create_run
@@ -72,6 +73,17 @@ def cli_state_finish(path: Path) -> None:
 
 def cli_json_inspect(path: Path, keys: list[str], head: int) -> None:
     print(inspect_json(path, keys=keys, head=head), end="")
+
+
+def cli_data_table(path: Path, columns: list[str] | None, head: int | None) -> None:
+    """Prepare a Parquet result, print only its inline table ID and return None.
+
+    Args:
+        path: Local Parquet file.
+        columns: Ordered display columns or None for all.
+        head: Explicit preview length or None for the entire table.
+    """
+    print(prepare_table(path, columns=columns, head=head))
 
 
 def cli_data_inspect(
@@ -158,6 +170,11 @@ def build_parser() -> argparse.ArgumentParser:
     json_inspect.set_defaults(func=cli_json_inspect)
     data = commands.add_parser("data", help="inspect CSV, TSV, or Parquet files (read-only)")
     data_actions = data.add_subparsers(required=True)
+    table = data_actions.add_parser("table", help="prepare a Parquet result for show_table")
+    table.add_argument("path", type=Path)
+    table.add_argument("--columns", nargs="+")
+    table.add_argument("--head", type=int, help="show only the first N rows (1–200)")
+    table.set_defaults(func=cli_data_table)
     inspect = data_actions.add_parser("inspect", help="show schema, row count, and preview")
     inspect.add_argument("path", type=Path)
     inspect.add_argument("--columns", nargs="+")

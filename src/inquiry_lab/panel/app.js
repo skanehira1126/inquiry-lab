@@ -484,4 +484,4 @@ document.addEventListener("visibilitychange", () => {
   else if (projects.length === 0) refreshProjects();
 });
 
-host.connect({ ready: start, failed, teardown: reset }).catch(failed);
+host.connect({ ready: data => start(data), failed, teardown: reset }).catch(failed);

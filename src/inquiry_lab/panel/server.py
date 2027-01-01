@@ -17,6 +17,7 @@ from inquiry_lab.panel.projects import project_by_id
 from inquiry_lab.panel.projects import projects
 from inquiry_lab.panel.projects import register_project
 from inquiry_lab.panel.projects import unregister_project
+from inquiry_lab.panel.table import show_table
 from inquiry_lab.panel.workspace import list_workspaces
 from inquiry_lab.panel.workspace import read_document
 from inquiry_lab.panel.workspace import read_workspace
@@ -32,10 +33,6 @@ ICON = Icon(
 READ = ToolAnnotations(
     readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False
 )
-RESOURCE_META = {
-    "ui": {"csp": {"connectDomains": [], "resourceDomains": []}},
-    "openai/ui": {"availableDisplayModes": ["fullscreen"], "preferredDisplayMode": "fullscreen"},
-}
 
 
 def _result(**values: object) -> CallToolResult:
@@ -50,6 +47,41 @@ def _result(**values: object) -> CallToolResult:
     return CallToolResult(content=[], structuredContent=values)
 
 
+def _register_resource(server: FastMCP, surface: str, title: str) -> str:
+    """Bundle one view from the installed package and register its MCP Apps resource.
+
+    Args:
+        server: Local server serving the resource.
+        surface: Desktop entrypoint type or inline for the result table.
+        title: Display name of the resource.
+
+    Returns:
+        Content-versioned URI to attach to the rendering tool.
+    """
+    inline = surface == "inline"
+    mode = "inline" if inline else "fullscreen"
+    root = files("inquiry_lab.panel")
+    html = root.joinpath("table.html" if inline else "index.html").read_text(encoding="utf-8")
+    html = html.replace("{{surface}}", surface).replace("{{version}}", __version__)
+    assets = ("table.css", "table.js") if inline else ("app.css", "app.js")
+    for asset in ("bridge.js", *assets):
+        html = html.replace("{{" + asset + "}}", root.joinpath(asset).read_text("utf-8"))
+    # Desktop caches the resource across launches. Invalidate only when its HTML changes.
+    revision = blake2s(html.encode(), digest_size=8).hexdigest()
+    uri = f"ui://inquiry-lab/{surface}-{revision}.html"
+    meta = {
+        "ui": {"csp": {"connectDomains": [], "resourceDomains": []}},
+        "openai/ui": {"availableDisplayModes": [mode], "preferredDisplayMode": mode},
+    }
+
+    @server.resource(uri, name=title, mime_type="text/html;profile=mcp-app", meta=meta)
+    def ui() -> str:
+        """Return the self-contained view without any user data."""
+        return html
+
+    return uri
+
+
 def _register_view(server: FastMCP, registry: Path, surface: str, title: str) -> None:
     """Register a dedicated tool and UI resource for a desktop entrypoint. Returns None.
 
@@ -59,23 +91,11 @@ def _register_view(server: FastMCP, registry: Path, surface: str, title: str) ->
         surface: OpenAI entrypoint type, global or thread.
         title: Localized label in the desktop host.
     """
-    root = files("inquiry_lab.panel")
-    html = root.joinpath("index.html").read_text(encoding="utf-8")
-    html = html.replace("{{surface}}", surface).replace("{{version}}", __version__)
-    for asset in ("app.css", "bridge.js", "app.js"):
-        html = html.replace("{{" + asset + "}}", root.joinpath(asset).read_text("utf-8"))
-    # Desktop caches the resource across launches. Invalidate only when its HTML changes.
-    revision = blake2s(html.encode(), digest_size=8).hexdigest()
-    uri = f"ui://inquiry-lab/{surface}-{revision}.html"
+    uri = _register_resource(server, surface, title)
     meta = {
         "ui": {"resourceUri": uri, "visibility": ["app"]},
         "openai/ui": {"entrypoints": [{"type": surface}]},
     }
-
-    @server.resource(uri, name=title, mime_type="text/html;profile=mcp-app", meta=RESOURCE_META)
-    def ui() -> str:
-        """Return a self-contained HTML view from the installed wheel."""
-        return html
 
     @server.tool(
         name="show_library" if surface == "global" else "show_panel",
@@ -112,11 +132,19 @@ def create_server(registry: Path) -> FastMCP:
         registry: Per-user location shared by desktop sessions.
 
     Returns:
-        The stdio server with a shared workspace API and two app entrypoints.
+        The stdio server with two desktop entrypoints and a model-facing inline table.
     """
     server = FastMCP("Inquiry Lab", log_level="WARNING")
     _register_view(server, registry, "global", "分析一覧")
     _register_view(server, registry, "thread", "仮説ツリー")
+    table_uri = _register_resource(server, "inline", "分析結果テーブル")
+    server.add_tool(
+        show_table,
+        title="分析結果テーブル",
+        icons=[ICON],
+        annotations=READ,
+        meta={"ui": {"resourceUri": table_uri, "visibility": ["model"]}},
+    )
 
     @server.tool(
         meta=APP_ONLY,

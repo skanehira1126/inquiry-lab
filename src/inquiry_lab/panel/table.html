@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>分析結果テーブル · Inquiry Lab</title>
+  <style>{{table.css}}</style>
+</head>
+<body data-surface="{{surface}}" data-version="{{version}}">
+  <main>
+    <p id="status" role="status">分析結果を読み込んでいます…</p>
+    <section id="viewer" hidden>
+      <header>
+        <div class="heading">
+          <h1 id="title"></h1>
+          <p id="source"></p>
+        </div>
+        <div class="tools">
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input type="search" id="query" placeholder="絞り込み" aria-label="全列から行を絞り込み">
+          </label>
+          <button id="settings" aria-expanded="false" aria-controls="options">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+            表示
+          </button>
+        </div>
+      </header>
+      <div id="options" hidden>
+        <div class="controls">
+          <select id="column" aria-label="表示を変更する列"></select>
+          <div id="modes" role="group" aria-label="セルの表示">
+            <button data-mode="bar">バー</button>
+            <button data-mode="heatmap">濃淡</button>
+            <button data-mode="delta">正負</button>
+            <button data-mode="plain">値のみ</button>
+          </div>
+        </div>
+        <p id="scale"></p>
+      </div>
+      <div id="grid" role="region" aria-labelledby="title" tabindex="0">
+        <table aria-labelledby="title">
+          <thead><tr id="head"></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p id="empty" hidden></p>
+      <footer>
+        <span id="count" role="status"></span>
+        <span id="missing" hidden>— 欠損</span>
+        <div id="pages" hidden>
+          <button id="prev" aria-label="前のページ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+          <span id="page"></span>
+          <button id="next" aria-label="次のページ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>
+      </footer>
+      <section id="selection" aria-label="選択したセル" hidden>
+        <div class="controls">
+          <div id="detail" aria-live="polite"><span id="label"></span><strong id="value"></strong></div>
+          <button id="ask">この行を調べる</button>
+          <button id="close" aria-label="選択を解除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+        </div>
+        <p id="notice" role="status"></p>
+        <textarea id="fallback" aria-label="コピー用の下書き" readonly rows="3" hidden></textarea>
+      </section>
+    </section>
+  </main>
+  <script>{{bridge.js}}</script>
+  <script>{{table.js}}</script>
+</body>
+</html>

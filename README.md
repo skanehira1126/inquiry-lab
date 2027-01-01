@@ -10,7 +10,7 @@
 CLIは `init` で分析先と最初のrun、`run new` で追加runのテンプレートを展開し、
 `history` で作業履歴の記録とMarkdown出力を行います。
 `tree` は仮説・調査、前提に使った独立分析とその結論の再検証を記録し、`state` は作業者ごとの担当範囲を管理します。
-`mcp` は [Codex の分析一覧と仮説ツリー](#codex-の分析一覧と仮説ツリー)にローカルの記録を表示します。
+`mcp` は [Codex の分析一覧と仮説ツリー](#codex-の分析一覧と仮説ツリー)にローカルの記録を表示し、[会話内の表](#会話内で分析結果を比較する)で集計結果を比較できます。
 `data inspect / values` はCSV・TSV・Parquetの基本確認を行い、EDAで読む範囲・欠損・表示の省略を揃えます。
 `json inspect` はJSONの指定階層の直下を表示し、設定や分析結果を確認します。
 Python APIの `visualize` は、固定した見た目で分析用の図を描画・保存します。
@@ -29,7 +29,7 @@ codex plugin add inquiry-lab@inquiry-lab
 ```
 
 ローカルのチェックアウトを使う場合は、そのルートで1行目を `codex plugin marketplace add .` として実行します。
-分析画面の表示、分析先の作成、履歴の記録に使う CLI は、[CLIの導入手順](#cliの導入と実行)で別途インストールします。
+会話内の表や分析画面の表示、分析先の作成、履歴の記録に使う CLI は、[CLIの導入手順](#cliの導入と実行)で別途インストールします。
 利用先のリポジトリで新しいセッションを開き、たとえば次のように依頼します。
 
 > `$inquiry-lab:analyze` で、売上の月別変化を調べる分析先を作り、最初の仮説を登録して読み戻してください。
@@ -120,6 +120,79 @@ inquiry-lab/
 
 実際の依頼から、用途固有の判断と返すべき成果を明確にできた分析テーマは、`plugins/inquiry-lab/skills/<テーマ名>/` に専門Skillと雛形を置き、analyzeまたはmodelingから参照します。
 複数の用途に共通するデータの見方は、`eda` の参照文書と選択条件に加えます。[専門Skillを追加する基準](plugins/inquiry-lab/maintenance/policy.md#スキルを追加する基準)
+
+## 会話内で分析結果を比較する
+
+[MCP Apps の Inline UI](https://developers.openai.com/plugins/build/chatgpt-ui) に対応する会話では、
+Inquiry Lab の `show_table` で分析済みの値をその場で確認できます。プロジェクト登録は不要です。
+プラグインと CLI を同じチェックアウトから導入して新しい会話で試せます。
+
+> Inquiry Lab の show_table で、晴れと雨の来店客数を時間帯別に比較して。午前は晴れ40人・雨30人、午後は晴れ20人・雨25人。客数のバーは同じ尺度で、雨から晴れを引いた差は正負で表示して。
+
+列名を押すと昇順、降順、元の順に切り替わります。全列を検索でき、8行ずつ表示します。
+「表示」で数値列ごとにバー、濃淡、正負、値のみを選べます。尺度は受け取った全行で決まり、絞り込みやページ移動でも変わりません。
+セルを選んで「この行を調べる」を押すと、表題、出典、元の行番号、行の値と注目列を含む下書きを今の会話に追加します。
+送信は利用者が行います。下書きに対応しない環境ではコピー用の文面が出ます。
+
+### DataFrame・Parquet の値をそのまま表示する
+
+> `runs/003/artifacts/results.parquet` の時間帯・晴れ・雨の3列を Inquiry Lab の会話内の表で見せて。晴れと雨には共通の尺度を使って。
+
+エージェントは分析コードで `prepare_table` を呼び、返った表IDを MCP の `show_table` の `table_id` に渡します。
+Python側で扱える入力は Polars または pandas の DataFrame、PyArrow Table、ローカルの Parquet ファイルです。
+分析用の Python 環境に `inquiry-lab` を導入して使います。
+
+```python
+import inquiry_lab as il
+
+# 集計済みの DataFrame を使う場合
+print(il.prepare_table(df, columns=["時間帯", "晴れ", "雨"]))
+
+# 保存済みの Parquet を使う場合
+print(il.prepare_table("runs/003/artifacts/results.parquet", columns=["時間帯", "晴れ", "雨"]))
+```
+
+Parquet なら、インストール済みの CLI だけでも表IDを発行できます。
+
+```bash
+inquiry-lab data table runs/003/artifacts/results.parquet --columns 時間帯 晴れ 雨
+```
+
+いずれかの方法で得たIDを使い、エージェントは次のように呼び出します。
+
+```json
+{
+  "table_id": "<返った表ID>",
+  "title": "時間帯別の来店客数（人）",
+  "shared_scale": ["晴れ", "雨"]
+}
+```
+
+- 既定では全行・全列が対象です。200行を超える場合は集計するか、`head=20`（CLI は `--head 20`）のように明示して先頭行を選びます。抜粋時は表示行数と元の行数を併記します。データの利用範囲は[入力を選ぶ](plugins/inquiry-lab/skills/eda/references/data-inspection.md#入力を選ぶ)に従って先に絞ります。
+- 表IDは同じ端末・同じユーザーの一時保存先を共有する Python・CLI・MCP 間で使います。選んだ値だけを JSON で保存し、元データの変更は反映しません。IDの有効期間は24時間で、期限切れのファイルは次回の準備時に削除します。
+- `show_table` は表IDから行データを取得し、画面用のメタデータで渡します。モデル向けの応答には列名、行数、出典、表示設定などが入り、各セルの値は含まれません。`table_id` と `columns`・`rows` は併用できません。型の扱いは[表の準備](plugins/inquiry-lab/skills/inquiry-lab-api/SKILL.md#会話内の表を準備する)を参照してください。
+
+### 会話中の値を直接渡す
+
+すでに会話にある値を表示する場合の `show_table` の引数例です。
+
+```json
+{
+  "title": "時間帯別の来店客数",
+  "source": "喫茶店の比較例 · 架空データ",
+  "columns": ["時間帯", "晴れ（人）", "雨（人）", "雨−晴れ（人）"],
+  "rows": [["午前", 40, 30, -10], ["午後", 20, 25, 5]],
+  "shared_scale": ["晴れ（人）", "雨（人）"],
+  "display": {"雨−晴れ（人）": "delta"}
+}
+```
+
+`columns` は重複のない列名、`rows` は列順の値の配列です。セルには文字列、有限の数値、真偽値、欠損を表す `null` を渡します。空文字列は `""`、欠損は「—」と表示します。IDや絶対値が 2⁵³ 以上の整数は文字列で渡します。
+
+### 共通の表示設定と上限
+
+- 欠損を除いて数値だけが入る列は既定で `bar` です。`display` で `heatmap`（濃淡）、`delta`（正負）、`plain`（値のみ）にもできます。差分は事前に計算して渡します。負の値を含むバーと `delta` は 0 を中央に置きます。`shared_scale` で同じ単位の列を指定すると、その列同士で尺度を共有します。
+- 表は最大200行、30列、結果のJSON全体で64 KiBです。上限を超えるとエラーになります。抜粋なら `source` に対象と抽出条件を添えます。表は受け取った値だけを表示し、出典のパスやURLを開いたり分析先を更新したりしません。
 
 ## Codex の分析一覧と仮説ツリー
 
@@ -586,7 +659,7 @@ uv build
 `uv run tox` は Python 3.13 の pytest、Ruff（Polars のスタイル検査を含む）、ty を実行します。
 個別に実行する場合は `uv run tox -e py313`、`uv run tox -e ruff`、`uv run tox -e ty` を使います。
 
-分析画面を変更したときは、次のコマンドで登録、担当枝の自動表示、更新、下書きの宛先を確認できます。
+分析画面を変更したときは、次のコマンドで会話内の表の表示と操作、登録、担当枝の自動表示、更新、下書きの宛先を確認できます。
 テストは一時フォルダに分析先を作り、Codex への下書き要求は検証用の画面で受け止めます。
 既存の Chromium を使う場合は `PLAYWRIGHT_CHROMIUM_EXECUTABLE` に実行ファイルを指定し、2行目だけ実行します。
 
