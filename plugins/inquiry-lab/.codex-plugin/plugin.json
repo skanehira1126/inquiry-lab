@@ -1,6 +1,6 @@
 {
   "name": "inquiry-lab",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "目的と判断基準を整理し、試行結果に応じて分析を進めるスキルを提供します。",
   "author": {
     "name": "inquiry-lab contributors"
@@ -12,13 +12,14 @@
   "interface": {
     "displayName": "Inquiry Lab",
     "shortDescription": "問いと判断基準を整理し、根拠に沿って分析を進める",
-    "longDescription": "サイドバーの分析一覧と、会話横の仮説ツリーで、ローカルの分析結果や作業履歴を確認できます。analyzeは目的に応じて分析を進め、履歴と最終レポートをつなぎます。clarifyは分析で答えたい問いを利用者と合意します。proxy-measure-designは直接測れない性質を表す指標を定義し、目的に照らして検証します。modelingは予測モデルの新規構築・改善の入口として、学習・評価とmodels-understandingによる性格把握から、広い仮説探索と深掘りを繰り返して改善を進めます。models-understandingは構成・性能・入力依存と変更への反応から帰納的な見立てを返します。dataset-profileは一つのデータセットの収録範囲と値の読み方を実例から整理します。edaはデータの特徴を調べ、観察結果に応じて次の問いを選び、根拠と限界をまとめます。parameter-tuning、feature-design、error-analysisは設定比較、特徴量設計、誤差診断を扱います。analysis-testingは学習設定の読み込み、特徴量の前処理、学習・推論へのデータリークをテストします。分析の自動選択の入口はanalyzeとmodelingです。inquiry-lab-apiは実装時に公開関数の選択・入力条件・使い方を確認します。",
+    "longDescription": "会話内の分析結果テーブルで、数値をセル内のバーや濃淡で比較し、選んだ行を追加調査の下書きにできます。サイドバーの分析一覧と会話横の仮説ツリーで、ローカルの分析結果や作業履歴を確認できます。analyzeは目的に応じて分析を進め、履歴と最終レポートをつなぎます。clarifyは分析で答えたい問いを利用者と合意します。proxy-measure-designは直接測れない性質を表す指標を定義し、目的に照らして検証します。modelingは予測モデルの新規構築・改善の入口として、学習・評価とmodels-understandingによる性格把握から、広い仮説探索と深掘りを繰り返して改善を進めます。models-understandingは構成・性能・入力依存と変更への反応から帰納的な見立てを返します。dataset-profileは一つのデータセットの収録範囲と値の読み方を実例から整理します。edaはデータの特徴を調べ、観察結果に応じて次の問いを選び、根拠と限界をまとめます。parameter-tuning、feature-design、error-analysisは設定比較、特徴量設計、誤差診断を扱います。analysis-testingは学習設定の読み込み、特徴量の前処理、学習・推論へのデータリークをテストします。分析の自動選択の入口はanalyzeとmodelingです。inquiry-lab-apiは実装時に公開関数の選択・入力条件・使い方を確認します。",
     "developerName": "inquiry-lab contributors",
     "category": "Productivity",
     "capabilities": ["Interactive", "Read", "Write"],
     "defaultPrompt": [
       "分析の目的と判断基準を整理し、まず計画を作ってください。",
-      "既存の分析結果を確認し、次に行う試行を選んで分析を進めてください。"
+      "既存の分析結果を確認し、次に行う試行を選んで分析を進めてください。",
+      "集計済みの分析結果を show_table で会話内に表示し、数値をデータバーで比較できるようにしてください。"
     ]
   },
   "hooks": "./hooks/hooks.json"

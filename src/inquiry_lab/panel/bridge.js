@@ -1,6 +1,6 @@
 "use strict";
 
-// MCP Apps transport for the two packaged views. Accept messages only from our host.
+// MCP Apps transport for the packaged views. Accept messages only from our host.
 const host = (() => {
   let sequence = 0;
   let capabilities;
@@ -44,12 +44,15 @@ const host = (() => {
   }
 
   async function connect({ ready, failed, teardown }) {
+    const inline = document.body.dataset.surface === "inline";
+    let observer;
     window.addEventListener("message", event => {
       const msg = event.data;
       if (event.source !== window.parent || stopped || msg?.jsonrpc !== "2.0") return;
       if (msg.method === "ui/resource-teardown") {
         stopped = true;
-        teardown();
+        observer?.disconnect();
+        teardown?.();
         for (const { timer, reject } of pending.values()) {
           clearTimeout(timer);
           reject(new Error("接続が終了しました。"));
@@ -59,7 +62,10 @@ const host = (() => {
       } else if (msg.method === "ui/notifications/host-context-changed") {
         applyContext(msg.params);
       } else if (msg.method === "ui/notifications/tool-result") {
-        try { ready(unpack(msg.params)).catch(failed); } catch (error) { failed(error); }
+        try {
+          const data = unpack(msg.params);
+          Promise.resolve(ready(data, msg.params._meta)).catch(failed);
+        } catch (error) { failed(error); }
       } else if (msg.method === "ping") {
         post({ id: msg.id, result: {} });
       } else if (msg.method && msg.id != null) {
@@ -75,12 +81,22 @@ const host = (() => {
 
     const init = await request("ui/initialize", {
       appInfo: { name: "inquiry-lab", version: document.body.dataset.version },
-      appCapabilities: { availableDisplayModes: ["fullscreen"] },
+      appCapabilities: { availableDisplayModes: [inline ? "inline" : "fullscreen"] },
       protocolVersion: "2026-01-26"
     });
     capabilities = init.hostCapabilities;
     applyContext(init.hostContext || {});
     post({ method: "ui/notifications/initialized", params: {} });
+    if (inline) {
+      let lastHeight;
+      observer = new ResizeObserver(() => {
+        const height = Math.ceil(document.body.getBoundingClientRect().height);
+        if (stopped || height === lastHeight) return;
+        lastHeight = height;
+        post({ method: "ui/notifications/size-changed", params: { height } });
+      });
+      observer.observe(document.body);
+    }
   }
 
   async function tool(name, args = {}) {

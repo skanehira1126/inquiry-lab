@@ -15,6 +15,7 @@ from inquiry_lab.history import record_entry
 from inquiry_lab.panel.projects import assignment
 from inquiry_lab.panel.projects import projects
 from inquiry_lab.panel.projects import register_project
+from inquiry_lab.panel.table import show_table
 from inquiry_lab.panel.workspace import list_workspaces
 from inquiry_lab.panel.workspace import read_document
 from inquiry_lab.panel.workspace import read_workspace
@@ -71,6 +72,17 @@ def test_desktop_entrypoints(tmp_path: Path) -> None:
             await client.initialize()
             tools = {tool.name: tool for tool in (await client.list_tools()).tools}
             resources = {str(r.uri): r for r in (await client.list_resources()).resources}
+            table = tools.pop("show_table")
+            assert table.meta["ui"]["visibility"] == ["model"]
+            assert "entrypoints" not in table.meta.get("openai/ui", {})
+            assert table.annotations.readOnlyHint and not table.annotations.openWorldHint
+            view = resources[table.meta["ui"]["resourceUri"]]
+            assert view.mimeType == "text/html;profile=mcp-app"
+            assert view.meta["openai/ui"]["availableDisplayModes"] == ["inline"]
+            assert view.meta["openai/ui"]["preferredDisplayMode"] == "inline"
+            assert view.meta["ui"]["csp"] == {"connectDomains": [], "resourceDomains": []}
+            html = (await client.read_resource(view.uri)).contents[0].text
+            assert 'data-surface="inline"' in html and "{{" not in html
             for tool in tools.values():
                 assert tool.meta["ui"]["visibility"] == ["app"]
             for name, surface in [("show_panel", "thread"), ("show_library", "global")]:
@@ -82,6 +94,23 @@ def test_desktop_entrypoints(tmp_path: Path) -> None:
                 assert resource.meta["openai/ui"]["preferredDisplayMode"] == "fullscreen"
                 html = (await client.read_resource(resource.uri)).contents[0].text
                 assert f'data-surface="{surface}"' in html and "{{" not in html
+
+            args = {
+                "columns": ["店舗", "前月", "今月", "増減", "新規", "備考"],
+                "rows": [["001", 0, 1.5, 1.5, True, None], ["002", 1, None, -1, False, ""]],
+                "display": {"増減": "delta"},
+                "shared_scale": ["前月", "今月"],
+                "source": "runs/003",
+            }
+            result = await client.call_tool("show_table", args)
+            assert not result.isError and result.content == []
+            assert result.structuredContent == {
+                **args,
+                "title": "分析結果",
+                "display": {"前月": "bar", "今月": "bar", "増減": "delta"},
+            }
+            assert (await client.call_tool("show_table", {"columns": [], "rows": []})).isError
+            assert (await client.call_tool("show_table", {**args, "rows": [[1]]})).isError
 
             meta = {"threadId": "thread-1"}
             empty = await client.call_tool("show_panel", {}, meta=meta)
@@ -118,6 +147,20 @@ def test_desktop_entrypoints(tmp_path: Path) -> None:
             assert il.load_tree(work / "tree.json").get("R1").result == "12月に増加"
 
     asyncio.run(exercise())
+
+
+def test_table_rejects_misleading_values_and_scales() -> None:
+    """Reject ambiguous columns, loss of integer precision and silent truncation. Returns None."""
+    with pytest.raises(ValueError, match="重複"):
+        show_table(["売上", "売上"], [[1, 2]])
+    with pytest.raises(ValueError, match="数値列"):
+        show_table(["店舗"], [["001"], [10]], display={"店舗": "heatmap"})
+    with pytest.raises(ValueError, match="数値列"):
+        show_table(["売上"], [[1]], shared_scale=["売上", "利益"])
+    with pytest.raises(ValueError, match="文字列"):
+        show_table(["ID"], [[2**53 + 1]])
+    with pytest.raises(ValueError, match="64 KiB"):
+        show_table(["備考"], [["a" * 65536]])
 
 
 def test_registration_and_state_limits(tmp_path: Path) -> None:

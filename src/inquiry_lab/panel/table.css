@@ -1,0 +1,105 @@
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #202224);
+  --ink: light-dark(#1b292b, #f5f7f7);
+  --muted: light-dark(#5e6a70, #b0b9bf);
+  --line: light-dark(#e2e7e8, #3e4447);
+  --soft: light-dark(#f4f7f7, #2a2e30);
+  --accent: light-dark(#086c55, #81dfc6);
+  --tint: color-mix(in srgb, var(--accent) 9%, var(--paper));
+  --normal: light-dark(#5299ec, #71b1ff);
+  --positive: light-dark(#1ab096, #47d6b3);
+  --negative: light-dark(#ef9249, #ffa15b);
+  background: var(--paper);
+  color: var(--ink);
+  font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+* {box-sizing: border-box}
+[hidden] {display: none !important}
+body, h1, p {margin: 0}
+main {padding: 14px 16px 8px}
+button, input, select, textarea {font: inherit; color: inherit; min-width: 0}
+button, input {background: transparent; padding: 0; border: none}
+button {cursor: pointer; border-radius: 7px; display: inline-flex; align-items: center;
+  justify-content: center; gap: 5px; font-weight: 500}
+button:disabled {opacity: .35; cursor: default}
+button:enabled:hover {background: var(--soft); color: var(--accent)}
+:focus-visible {outline: 2px solid var(--accent); outline-offset: -2px}
+svg {width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round; flex: none}
+header, .tools, .search, .controls, #modes, footer, #pages {display: flex; align-items: center; gap: 8px}
+header, .controls {flex-wrap: wrap}
+header {justify-content: space-between; margin-bottom: 13px}
+.heading {flex: 1 1 200px; min-width: 0}
+h1 {font-size: 16px; letter-spacing: -.015em; font-weight: 650; line-height: 1.4}
+p, footer, #label {font-size: 12px; color: var(--muted)}
+p:not(:empty) {margin-top: 4px}
+#status, #empty {text-align: center; padding: 20px 0}
+.search, #settings, select, textarea {
+  border: 1px solid var(--line); background: var(--paper); padding: 6px 9px; border-radius: 9px
+}
+.search {gap: 6px; color: var(--muted); background: var(--soft); border-color: transparent}
+.search:focus-within, #settings[aria-expanded=true] {border-color: var(--accent); color: var(--accent)}
+.search input {width: clamp(95px, 18vw, 165px); outline: none; color: var(--ink)}
+.search input::placeholder {color: var(--muted)}
+#settings {flex: none}
+#options, #selection {padding: 10px; background: var(--soft); border-radius: 10px}
+#options {margin-bottom: 12px}
+#column {max-width: min(100%, 250px); flex: 1 1 120px; text-overflow: ellipsis}
+#modes {gap: 2px; padding: 3px; background: var(--paper); border-radius: 9px}
+#modes button {padding: 5px 10px; font-size: 12px; white-space: nowrap}
+#modes button[aria-pressed=true] {color: var(--accent); background: var(--tint); font-weight: 650}
+#scale {margin-top: 8px}
+#grid {overflow: auto; border-block: 1px solid var(--line); scrollbar-width: thin}
+/* Shared scales need equal pixel widths even when filtering changes the longest cell. */
+table {border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%;
+  min-width: calc(var(--columns) * clamp(76px, 20vw, 132px)); text-align: left}
+th {background: var(--soft); color: var(--muted); font-weight: 500; font-size: 12px}
+th, td {padding: 4px}
+td {border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent)}
+th button, td button {width: 100%; min-height: 31px; padding: 5px 8px; justify-content: flex-start;
+  text-align: left; border-radius: 5px}
+th button::after {content: "↕"; color: var(--muted); font-size: 13px; font-weight: 400}
+th[aria-sort] button {color: var(--accent); font-weight: 650}
+th[aria-sort=ascending] button::after {content: "↑"; color: currentColor}
+th[aria-sort=descending] button::after {content: "↓"; color: currentColor}
+th span, td span {white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.number button {justify-content: flex-end; text-align: right}
+td button {position: relative; isolation: isolate; font-weight: 400}
+td.number button {font-weight: 500}
+td button.missing {color: var(--muted)}
+td button.mark::before, td button.split::after {content: ""; position: absolute;
+  inset-block: 0; z-index: -1}
+td button.mark::before {left: var(--start, 0%); width: var(--width, 100%);
+  background: var(--tone, var(--normal)); opacity: var(--strength, .36); border-radius: 4px}
+td button.split::after {left: 50%; width: 1px; background: color-mix(in srgb, var(--ink) 24%, transparent)}
+td button.split::before {border-radius: 0 4px 4px 0}
+td button.split.negative::before {border-radius: 4px 0 0 4px}
+tbody tr:hover {background: var(--soft)}
+tbody tr:has([aria-pressed=true]) {background: var(--tint)}
+td button[aria-pressed=true] {box-shadow: inset 0 0 0 1.5px var(--accent)}
+footer {min-height: 36px; gap: 14px; flex-wrap: wrap}
+#pages {margin-left: auto; gap: 4px}
+#pages button, #close {width: 30px; height: 30px}
+#detail {display: grid; flex: 1 1 120px; min-width: 0}
+#value {white-space: pre-wrap; max-height: 100px; overflow: auto; font-weight: 550}
+#ask {padding: 7px 10px; background: var(--accent); color: var(--paper); font-size: 12px}
+#ask:enabled:hover {filter: brightness(1.1)}
+#fallback {width: 100%; margin-top: 8px; resize: vertical}
+@media (max-width: 490px) {
+  main {padding: 12px 8px 6px}
+  header {margin-bottom: 10px}
+  .tools {width: 100%}
+  .search, .search input {flex: 1; min-width: 0}
+  th, td {padding: 3px 2px}
+  th button, td button {padding-inline: 5px; gap: 3px}
+  th button {padding-inline: 2px; font-feature-settings: "palt"}
+  footer {gap: 6px; font-size: 11px}
+}
+@media (pointer: coarse) {
+  button, .search, select {min-height: 42px}
+  #pages button, #close {width: 40px}
+  input[type=search] {font-size: 16px}
+}
